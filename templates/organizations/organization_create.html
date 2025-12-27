@@ -1,0 +1,580 @@
+{% extends 'base.html' %}
+{% block title %}Create Organization - {{ organization_type.name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="bg-white shadow-xl rounded-3xl border border-gray-200 overflow-hidden">
+        <div class="bg-blue-600 text-white px-6 py-5">
+            <h3 class="text-2xl font-semibold flex items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 4h.01M19 19H5" />
+                </svg>
+                Create New Organization
+            </h3>
+            <p class="text-sm opacity-80 mt-1">Step 2: Organization Details — {{ organization_type.name }}</p>
+        </div>
+
+        <div class="p-6 space-y-8">
+            <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-5">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wide text-indigo-600">Default Departments</p>
+                        <h4 class="text-lg font-semibold text-indigo-900">
+                            We'll prepare <span id="departmentsPreviewCount">{{ initial_departments|length }}</span> department{{ initial_departments|length|pluralize }}
+                        </h4>
+                        <p class="text-sm text-indigo-700 mt-1">
+                            These folders help you get started quickly. Rename, remove, or add departments to match your structure.
+                        </p>
+                    </div>
+                    <button type="button"
+                            data-open-departments-modal
+                            class="inline-flex items-center px-4 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-500 transition shadow-md">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                        </svg>
+                        Customize Departments
+                    </button>
+                </div>
+                <div id="departmentsPreviewList" class="mt-4 flex flex-wrap gap-2">
+                    {% if initial_departments %}
+                        {% for dept in initial_departments %}
+                        <span class="inline-flex items-center px-3 py-1 rounded-full bg-white text-indigo-700 text-sm font-medium shadow-sm border border-indigo-100">
+                            {{ dept }}
+                        </span>
+                        {% endfor %}
+                    {% else %}
+                    <span class="text-sm text-indigo-500">No default departments will be created automatically.</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="p-4 bg-blue-50 border border-blue-100 rounded-2xl">
+                <h5 class="text-lg font-semibold text-blue-800 flex items-center mb-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Organization Type: {{ organization_type.name }}
+                </h5>
+                <p class="text-sm text-blue-700">{{ organization_type.description|default:"Please fill in all required fields below." }}</p>
+            </div>
+
+            <form id="organizationCreateForm" method="post" novalidate class="space-y-8">
+                {% csrf_token %}
+                {{ form.organization_type }}
+                {{ form.metadata }}
+                <input type="hidden" name="custom_departments" id="customDepartmentsInput">
+
+                {% with input_class="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500" %}
+                <section class="space-y-4">
+                    <h5 class="text-xl font-semibold text-gray-700 border-b pb-2">Basic Information</h5>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="{{ form.name.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                                Organization Name <span class="text-red-500">*</span>
+                            </label>
+                            {{ form.name }}
+                            {% if form.name.errors %}
+                            <div class="text-xs text-red-500 mt-1">{{ form.name.errors }}</div>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <label for="{{ form.registration_number.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                                Registration Number <span class="text-red-500">*</span>
+                            </label>
+                            {{ form.registration_number }}
+                            {% if form.registration_number.errors %}
+                            <div class="text-xs text-red-500 mt-1">{{ form.registration_number.errors }}</div>
+                            {% endif %}
+                            {% if form.registration_number.help_text %}
+                            <p class="mt-1 text-xs text-gray-500">{{ form.registration_number.help_text }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </section>
+
+                <section class="space-y-4">
+                    <h5 class="text-xl font-semibold text-gray-700 border-b pb-2">Contact Information</h5>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="{{ form.email.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                                Contact Email <span class="text-red-500">*</span>
+                            </label>
+                            {{ form.email }}
+                            {% if form.email.errors %}
+                            <div class="text-xs text-red-500 mt-1">{{ form.email.errors }}</div>
+                            {% endif %}
+                            {% if form.email.help_text %}
+                            <p class="text-xs text-gray-500 mt-1">{{ form.email.help_text }}</p>
+                            {% endif %}
+                            
+                            <!-- Email Domain Field -->
+                            <label for="{{ form.email_domain.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1 mt-4">
+                                Staff Email Domain <span class="text-xs text-gray-500 font-normal">(Optional)</span>
+                            </label>
+                            {{ form.email_domain }}
+                            {% if form.email_domain.errors %}
+                            <div class="text-xs text-red-500 mt-1">{{ form.email_domain.errors }}</div>
+                            {% endif %}
+                            {% if form.email_domain.help_text %}
+                            <p class="text-xs text-gray-500 mt-1">{{ form.email_domain.help_text }}</p>
+                            {% endif %}
+                            <p class="text-xs text-blue-600 mt-1 flex items-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <span>If left blank, will auto-detect from contact email above. Staff emails must match this domain (including subdomains) for security.</span>
+                            </p>
+                            
+                            <!-- Email Format Pattern Field -->
+                            <label for="{{ form.email_format_pattern.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1 mt-4">
+                                Email Format Pattern <span class="text-xs text-gray-500 font-normal">(Optional)</span>
+                            </label>
+                            {{ form.email_format_pattern }}
+                            {% if form.email_format_pattern.errors %}
+                            <div class="text-xs text-red-500 mt-1">{{ form.email_format_pattern.errors }}</div>
+                            {% endif %}
+                            {% if form.email_format_pattern.help_text %}
+                            <p class="text-xs text-gray-500 mt-1">{{ form.email_format_pattern.help_text }}</p>
+                            {% endif %}
+                            <p class="text-xs text-blue-600 mt-1 flex items-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <span>Example patterns: <code class="bg-gray-100 px-1 rounded">{firstname}.{lastname}@domain.com</code> or <code class="bg-gray-100 px-1 rounded">{f}{lastname}@domain.com</code></span>
+                            </p>
+                        </div>
+                        <div>
+                            <label for="{{ form.phone.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                                Phone <span class="text-red-500">*</span>
+                            </label>
+                            {{ form.phone }}
+                            {% if form.phone.errors %}
+                            <div class="text-xs text-red-500 mt-1">{{ form.phone.errors }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </section>
+
+                <section class="space-y-4">
+                    <h5 class="text-xl font-semibold text-gray-700 border-b pb-2">Address</h5>
+                    <div class="space-y-4">
+                        <div>
+                            <label for="{{ form.address.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                                Street Address <span class="text-red-500">*</span>
+                            </label>
+                            {{ form.address }}
+                            {% if form.address.errors %}
+                            <div class="text-xs text-red-500 mt-1">{{ form.address.errors }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label for="{{ form.city.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                                    City <span class="text-red-500">*</span>
+                                </label>
+                                {{ form.city }}
+                                {% if form.city.errors %}
+                                <div class="text-xs text-red-500 mt-1">{{ form.city.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div>
+                                <label for="{{ form.state_province.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">State/Province</label>
+                                {{ form.state_province }}
+                                {% if form.state_province.errors %}
+                                <div class="text-xs text-red-500 mt-1">{{ form.state_province.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div>
+                                <label for="{{ form.postal_code.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                                    Postal Code <span class="text-red-500">*</span>
+                                </label>
+                                {{ form.postal_code }}
+                                {% if form.postal_code.errors %}
+                                <div class="text-xs text-red-500 mt-1">{{ form.postal_code.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="md:w-1/2">
+                            <label for="{{ form.country.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                                Country <span class="text-red-500">*</span>
+                            </label>
+                            {{ form.country }}
+                            {% if form.country.errors %}
+                            <div class="text-xs text-red-500 mt-1">{{ form.country.errors }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </section>
+
+                <section class="space-y-4">
+                    <h5 class="text-xl font-semibold text-gray-700 border-b pb-2">Fiscal Year Settings</h5>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="{{ form.fiscal_year_start.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                                Fiscal Year Start <span class="text-red-500">*</span>
+                            </label>
+                            {{ form.fiscal_year_start }}
+                            {% if form.fiscal_year_start.errors %}
+                            <div class="text-xs text-red-500 mt-1">{{ form.fiscal_year_start.errors }}</div>
+                            {% endif %}
+                            {% if form.fiscal_year_start.help_text %}
+                            <p class="mt-1 text-xs text-gray-500">{{ form.fiscal_year_start.help_text }}</p>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <label for="{{ form.fiscal_year_end.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                                Fiscal Year End <span class="text-red-500">*</span>
+                            </label>
+                            {{ form.fiscal_year_end }}
+                            {% if form.fiscal_year_end.errors %}
+                            <div class="text-xs text-red-500 mt-1">{{ form.fiscal_year_end.errors }}</div>
+                            {% endif %}
+                            {% if form.fiscal_year_end.help_text %}
+                            <p class="mt-1 text-xs text-gray-500">{{ form.fiscal_year_end.help_text }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </section>
+
+                <section class="space-y-4">
+                    <h5 class="text-xl font-semibold text-gray-700 border-b pb-2">Organization Settings</h5>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="{{ form.default_currency.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                                Default Currency <span class="text-red-500">*</span>
+                            </label>
+                            {{ form.default_currency }}
+                            {% if form.default_currency.errors %}
+                            <div class="text-xs text-red-500 mt-1">{{ form.default_currency.errors }}</div>
+                            {% endif %}
+                            {% if form.default_currency.help_text %}
+                            <p class="mt-1 text-xs text-gray-500">{{ form.default_currency.help_text }}</p>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <label for="{{ form.timezone.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                                Timezone <span class="text-red-500">*</span>
+                            </label>
+                            {{ form.timezone }}
+                            {% if form.timezone.errors %}
+                            <div class="text-xs text-red-500 mt-1">{{ form.timezone.errors }}</div>
+                            {% endif %}
+                            {% if form.timezone.help_text %}
+                            <p class="mt-1 text-xs text-gray-500">{{ form.timezone.help_text }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </section>
+
+                {% if required_fields %}
+                <section class="space-y-4">
+                    <h5 class="text-xl font-semibold text-gray-700 border-b pb-2">Additional Information</h5>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {% for field in form %}
+                        {% if field.name not in 'organization_type,name,registration_number,email,email_domain,email_format_pattern,phone,address,city,state_province,country,postal_code,fiscal_year_start,fiscal_year_end,default_currency,timezone,metadata' %}
+                        <div>
+                            <label for="{{ field.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                                {{ field.label }} {% if field.field.required %}<span class="text-red-500">*</span>{% endif %}
+                            </label>
+                            {{ field }}
+                            {% if field.errors %}
+                            <div class="text-xs text-red-500 mt-1">{{ field.errors }}</div>
+                            {% endif %}
+                            {% if field.help_text %}
+                            <p class="mt-1 text-xs text-gray-500">{{ field.help_text }}</p>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                </section>
+                {% endif %}
+                {% endwith %}
+
+                {% if form.non_field_errors %}
+                <div class="p-4 bg-red-100 border border-red-300 rounded-2xl text-red-700">
+                    {{ form.non_field_errors }}
+                </div>
+                {% endif %}
+            </form>
+
+            <div class="flex justify-between pt-6 border-t border-gray-200">
+                <a href="{% url 'organizations:create_type_selection' %}"
+                   class="inline-flex items-center px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                    </svg>
+                    Back
+                </a>
+                <button type="submit" form="organizationCreateForm"
+                        class="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-xl shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Create Organization
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="departmentCustomizeModal" class="fixed inset-0 bg-gray-900 bg-opacity-60 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-3xl p-6">
+        <div class="flex items-start justify-between">
+            <div>
+                <h2 class="text-xl font-semibold text-gray-900">Customize Default Departments</h2>
+                <p class="text-sm text-gray-500 mt-1">Rename, remove, or add folders to match your organization’s structure.</p>
+            </div>
+            <button type="button" class="text-gray-400 hover:text-gray-600" data-modal-close>
+                <span class="sr-only">Close</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+        <div class="mt-4 space-y-4">
+            <div id="departmentEditorList" class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-h-72 overflow-y-auto pr-1"></div>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <button type="button" data-add-department class="inline-flex items-center px-4 py-2 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-100 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                    </svg>
+                    Add Department
+                </button>
+                <div class="flex items-center gap-3">
+                    <button type="button" data-modal-close class="px-4 py-2 rounded-xl bg-gray-100 text-gray-700 hover:bg-gray-200 transition">
+                        Cancel
+                    </button>
+                    <button type="button" data-save-departments class="px-4 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-500 transition shadow-md">
+                        Save Changes
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ initial_departments|json_script:"initial-departments-data" }}
+{{ default_departments|json_script:"default-departments-data" }}
+<script>
+(function() {
+    const form = document.getElementById('organizationCreateForm');
+    const hiddenInput = document.getElementById('customDepartmentsInput');
+    const previewList = document.getElementById('departmentsPreviewList');
+    const previewCount = document.getElementById('departmentsPreviewCount');
+    const modal = document.getElementById('departmentCustomizeModal');
+    const openModalButton = document.querySelector('[data-open-departments-modal]');
+    const addButton = modal ? modal.querySelector('[data-add-department]') : null;
+    const saveButton = modal ? modal.querySelector('[data-save-departments]') : null;
+    const closeButtons = modal ? modal.querySelectorAll('[data-modal-close]') : [];
+    const editorList = document.getElementById('departmentEditorList');
+
+    const initialDataElement = document.getElementById('initial-departments-data');
+    const defaultDataElement = document.getElementById('default-departments-data');
+
+    let departmentsData = [];
+    let modalDepartments = [];
+
+    function parseJsonElement(element) {
+        if (!element) {
+            return [];
+        }
+        try {
+            // Note: .textContent is safer than .innerHTML for json_script
+            const parsed = JSON.parse(element.textContent);
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (error) {
+            console.error('Error parsing JSON script:', error);
+           return [];
+        }
+    }
+
+    // Load initial data. Fallback to default if initial (form posted) is empty.
+    departmentsData = parseJsonElement(initialDataElement);
+    if (!departmentsData.length) {
+        departmentsData = parseJsonElement(defaultDataElement);
+    }
+
+    function sanitize(list) {
+        // Sanitize and ensure uniqueness
+        const uniqueNames = new Set();
+        return list
+            .map(name => (typeof name === 'string' ? name.trim() : ''))
+            .filter(name => {
+                if (name && !uniqueNames.has(name.toLowerCase())) {
+                    uniqueNames.add(name.toLowerCase());
+                    return true;
+                }
+                return false;
+            });
+    }
+    function renderPreview(list) {
+        if (!previewList) {
+            return;
+        }
+        previewList.innerHTML = '';
+        if (previewCount) {
+            // Handle pluralization in JS for dynamic count update
+             const isPlural = list.length !== 1;
+             previewCount.textContent = list.length;
+             previewCount.nextSibling.textContent = isPlural ? ' departments' : ' department';
+        }
+        if (!list.length) {
+            const empty = document.createElement('span');
+            empty.className = 'text-sm text-indigo-500';
+            empty.textContent = 'No default departments will be created automatically.';
+            previewList.appendChild(empty);
+            return;
+        }
+        list.forEach(name => {
+            const pill = document.createElement('span');
+            pill.className = 'inline-flex items-center px-3 py-1 rounded-full bg-white text-indigo-700 text-sm font-medium shadow-sm border border-indigo-100';
+            pill.textContent = name;
+            previewList.appendChild(pill);
+        });
+    }
+
+    function syncDepartments() {
+        // 1. Sanitize and update the master data array
+        const clean = sanitize(modalDepartments.length ? modalDepartments : departmentsData);
+        departmentsData = clean;
+
+        // 2. Update the hidden form field for submission
+        if (hiddenInput) {
+            hiddenInput.value = JSON.stringify(clean);
+        }
+
+        // 3. Update the visual preview on the main form page
+        renderPreview(clean);
+    }
+
+    function closeModal() {
+        if (!modal) {
+            return;
+        }
+        modal.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+    }
+
+    function renderDepartmentEditor() {
+        if (!editorList) {
+            return;
+        }
+        editorList.innerHTML = '';
+
+        if (!modalDepartments.length) {
+            const emptyState = document.createElement('div');
+            emptyState.className = 'col-span-full text-center text-gray-400 border border-dashed border-gray-200 rounded-2xl py-8';
+            emptyState.innerHTML = '<p class="text-sm">No departments selected yet.</p><p class="text-xs mt-1 text-gray-400">Use “Add Department” to create your first folder.</p>';
+            editorList.appendChild(emptyState);
+            return;
+        }
+
+        modalDepartments.forEach((name, index) => {
+            const card = document.createElement('div');
+            card.className = 'relative p-4 rounded-2xl border border-gray-200 bg-gradient-to-br from-white to-gray-50 shadow-sm';
+
+            const removeButton = document.createElement('button');
+            removeButton.type = 'button';
+            removeButton.className = 'absolute -top-2 -right-2 h-8 w-8 rounded-full bg-red-500 text-white flex items-center justify-center shadow hover:bg-red-600 transition';
+            removeButton.innerHTML = '<span class="sr-only">Remove</span><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>';
+            removeButton.addEventListener('click', () => {
+                // Use filter to remove the department to avoid index issues if the array changes
+                modalDepartments.splice(index, 1);
+                renderDepartmentEditor();
+            });
+            card.appendChild(removeButton);
+
+            const iconWrapper = document.createElement('div');
+            iconWrapper.className = 'h-12 w-14 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center';
+            // Folder Icon - looks better than the pyramid icon
+            iconWrapper.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" /></svg>';
+            card.appendChild(iconWrapper);
+
+            const label = document.createElement('p');
+            label.className = 'mt-3 text-xs uppercase tracking-wide text-gray-400';
+            label.textContent = 'Department Name';
+            card.appendChild(label);
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = name || '';
+            input.placeholder = 'Department name';
+            input.className = 'mt-2 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500';
+            input.addEventListener('input', (event) => {
+                modalDepartments[index] = event.target.value;
+            });
+            card.appendChild(input);
+
+            editorList.appendChild(card);
+        });
+    }
+
+    function openModal() {
+        if (!modal) {
+            return;
+        }
+         // Clone the current master data for editing
+        modalDepartments = departmentsData.slice();
+        renderDepartmentEditor();
+        modal.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+    }
+
+    function saveDepartments() {
+        // Update the master data from the modal's edited list
+        departmentsData = sanitize(modalDepartments);
+        syncDepartments(); // Syncs master data to hidden input and preview
+        closeModal();
+    }
+
+        // --- Event Listeners ---
+    if (openModalButton) {
+        openModalButton.addEventListener('click', openModal);
+    }
+    if (addButton) {
+        addButton.addEventListener('click', () => {
+            // Find a unique name for the new department
+            let newName = `New Department`;
+            let counter = 1;
+            let currentNames = sanitize(modalDepartments).map(n => n.toLowerCase());
+
+            while (currentNames.includes(newName.toLowerCase())) {
+                newName = `New Department ${counter++}`;
+            }
+
+            modalDepartments.push(newName);
+            renderDepartmentEditor();
+
+            // Scroll to the bottom and focus the new input field
+            editorList.scrollTop = editorList.scrollHeight;
+            const newInputs = editorList.querySelectorAll('input');
+            if (newInputs.length > 0) {
+                newInputs[newInputs.length - 1].focus();
+            }
+        });
+    }
+    if (saveButton) {
+        saveButton.addEventListener('click', saveDepartments);
+    }
+    closeButtons.forEach(button => button.addEventListener('click', closeModal));
+    if (modal) {
+        // Click outside closes modal
+       modal.addEventListener('click', (event) => {
+            if (event.target === modal) {
+                closeModal();
+            }
+        });
+    }
+    if (form) {
+       // Final sync just before form submission (redundant but safe)
+        form.addEventListener('submit', syncDepartments);
+    }
+
+    // Initial setup when the page loads
+    syncDepartments();
+ })();
+</script>
+{% endblock %}
