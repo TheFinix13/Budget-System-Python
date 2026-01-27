@@ -453,6 +453,10 @@ def organization_create(request, org_type_id):
 
         form = OrganizationCreateForm(request.POST, organization_type=organization_type)
         if form.is_valid():
+<<<<<<< HEAD
+            organization = None
+=======
+>>>>>>> fca462843758706584c256c52ce188cb8684abac
             try:
                 # Extract form data
                 cleaned_data = form.cleaned_data
@@ -626,6 +630,14 @@ def organization_create(request, org_type_id):
                 return redirect('organizations:detail', org_id=organization.id)
 
             except Exception as e:
+<<<<<<< HEAD
+                if organization is not None:
+                    try:
+                        organization.delete()
+                    except Exception:
+                        pass
+=======
+>>>>>>> fca462843758706584c256c52ce188cb8684abac
                 messages.error(request, f'Error creating organization: {str(e)}')
     else:
         form = OrganizationCreateForm(organization_type=organization_type)

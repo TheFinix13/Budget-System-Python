@@ -1,4 +1,351 @@
 {% extends 'base.html' %}
+<<<<<<< HEAD
+{% block title %}Setup Organization - {{ organization_type.name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <!-- Page Header -->
+    <nav class="flex mb-4" aria-label="Breadcrumb">
+        <ol class="inline-flex items-center space-x-1 md:space-x-3">
+            <li class="inline-flex items-center">
+                <a href="{% url 'organizations:create_type_selection' %}" class="inline-flex items-center text-sm font-medium text-gray-500 hover:text-indigo-600 transition-colors">
+                    <svg class="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20"><path d="M7.707 14.707a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l2.293 2.293a1 1 0 010 1.414z"></path></svg>
+                    Back to Template Selection
+                </a>
+            </li>
+        </ol>
+    </nav>
+
+    <div class="mb-6">
+        <h1 class="text-3xl font-extrabold text-gray-900 tracking-tight flex items-center">
+            <span class="bg-indigo-600 p-2.5 rounded-xl mr-4 shadow-lg shadow-indigo-200">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 4h.01M19 19H5" />
+                </svg>
+            </span>
+            Create Organization
+        </h1>
+        <p class="text-gray-500 mt-2">Step 2: Organization Details — <span class="font-bold text-indigo-600">{{ organization_type.name }}</span></p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Main Form -->
+        <div class="lg:col-span-2">
+            <form id="organizationCreateForm" method="post" novalidate class="bg-white shadow-xl rounded-2xl border border-gray-100 overflow-hidden">
+                {% csrf_token %}
+
+                <div class="hidden">
+                    {{ form.organization_type }}
+                    {{ form.metadata }}
+                    <input type="hidden" name="custom_departments" id="customDepartmentsInput">
+                </div>
+
+                <div class="p-8 space-y-10">
+                    <!-- Basic Information -->
+                    <section class="space-y-6">
+                        <h5 class="text-xs font-bold text-indigo-600 uppercase tracking-widest flex items-center">
+                            <span class="w-8 h-px bg-indigo-100 mr-3"></span> Basic Information
+                        </h5>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="md:col-span-2">
+                                <label for="{{ form.name.id_for_label }}" class="block text-sm font-bold text-gray-700 mb-2">
+                                    Organization Name <span class="text-red-500">*</span>
+                                </label>
+                                <input type="text" name="{{ form.name.name }}" id="{{ form.name.id_for_label }}"
+                                       value="{{ form.name.value|default:'' }}"
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+                                       placeholder="Enter organization name">
+                                {% if form.name.errors %}
+                                <p class="text-xs text-red-500 mt-1 font-semibold">{{ form.name.errors.0 }}</p>
+                                {% endif %}
+                            </div>
+                            <div>
+                                <label for="{{ form.registration_number.id_for_label }}" class="block text-sm font-bold text-gray-700 mb-2">
+                                    Registration Number <span class="text-red-500">*</span>
+                                </label>
+                                <input type="text" name="{{ form.registration_number.name }}" id="{{ form.registration_number.id_for_label }}"
+                                       value="{{ form.registration_number.value|default:'' }}"
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+                                       placeholder="Registration/Tax ID number">
+                                {% if form.registration_number.help_text %}
+                                <p class="mt-1 text-xs text-gray-400">{{ form.registration_number.help_text }}</p>
+                                {% endif %}
+                                {% if form.registration_number.errors %}
+                                <p class="text-xs text-red-500 mt-1 font-semibold">{{ form.registration_number.errors.0 }}</p>
+                                {% endif %}
+                            </div>
+                            <div>
+                                <label for="{{ form.phone.id_for_label }}" class="block text-sm font-bold text-gray-700 mb-2">
+                                    Phone <span class="text-red-500">*</span>
+                                </label>
+                                <input type="tel" name="{{ form.phone.name }}" id="{{ form.phone.id_for_label }}"
+                                       value="{{ form.phone.value|default:'' }}"
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+                                       placeholder="+1234567890">
+                                {% if form.phone.errors %}
+                                <p class="text-xs text-red-500 mt-1 font-semibold">{{ form.phone.errors.0 }}</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Contact & Security -->
+                    <section class="space-y-6">
+                        <h5 class="text-xs font-bold text-indigo-600 uppercase tracking-widest flex items-center">
+                            <span class="w-8 h-px bg-indigo-100 mr-3"></span> Contact & Security
+                        </h5>
+                        <div class="space-y-6">
+                            <div>
+                                <label for="{{ form.email.id_for_label }}" class="block text-sm font-bold text-gray-700 mb-2">
+                                    Contact Email <span class="text-red-500">*</span>
+                                </label>
+                                <input type="email" name="{{ form.email.name }}" id="{{ form.email.id_for_label }}"
+                                       value="{{ form.email.value|default:'' }}"
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+                                       placeholder="contact@organization.com">
+                                {% if form.email.errors %}
+                                <p class="text-xs text-red-500 mt-1 font-semibold">{{ form.email.errors.0 }}</p>
+                                {% endif %}
+                            </div>
+
+                            <div class="p-6 bg-gray-50 rounded-2xl border border-gray-100 space-y-4">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div>
+                                        <label for="{{ form.email_domain.id_for_label }}" class="block text-xs font-bold text-gray-500 uppercase mb-2">
+                                            Staff Email Domain <span class="text-gray-400 font-normal">(Optional)</span>
+                                        </label>
+                                        <input type="text" name="{{ form.email_domain.name }}" id="{{ form.email_domain.id_for_label }}"
+                                               value="{{ form.email_domain.value|default:'' }}"
+                                               class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+                                               placeholder="example.com">
+                                        {% if form.email_domain.errors %}
+                                        <p class="text-xs text-red-500 mt-1 font-semibold">{{ form.email_domain.errors.0 }}</p>
+                                        {% endif %}
+                                    </div>
+                                    <div>
+                                        <label for="{{ form.email_format_pattern.id_for_label }}" class="block text-xs font-bold text-gray-500 uppercase mb-2">
+                                            Email Format Pattern <span class="text-gray-400 font-normal">(Optional)</span>
+                                        </label>
+                                        <input type="text" name="{{ form.email_format_pattern.name }}" id="{{ form.email_format_pattern.id_for_label }}"
+                                               value="{{ form.email_format_pattern.value|default:'' }}"
+                                               class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all font-mono text-sm"
+                                               placeholder="{firstname}.{lastname}@domain.com">
+                                        {% if form.email_format_pattern.errors %}
+                                        <p class="text-xs text-red-500 mt-1 font-semibold">{{ form.email_format_pattern.errors.0 }}</p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="flex items-start bg-white p-4 rounded-xl border border-indigo-50 shadow-sm">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-indigo-500 mr-3 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    <p class="text-xs text-indigo-600 leading-relaxed font-medium">
+                                        If blank, we'll auto-detect from contact email. Format patterns: <code class="bg-gray-100 px-1.5 py-0.5 rounded font-mono">{firstname}.{lastname}@domain.com</code> or <code class="bg-gray-100 px-1.5 py-0.5 rounded font-mono">{f}{lastname}@domain.com</code>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Address Details -->
+                    <section class="space-y-6">
+                        <h5 class="text-xs font-bold text-indigo-600 uppercase tracking-widest flex items-center">
+                            <span class="w-8 h-px bg-indigo-100 mr-3"></span> Address Details
+                        </h5>
+                        <div class="space-y-4">
+                            <div>
+                                <label for="{{ form.address.id_for_label }}" class="block text-sm font-bold text-gray-700 mb-2">
+                                    Street Address <span class="text-red-500">*</span>
+                                </label>
+                                <textarea name="{{ form.address.name }}" id="{{ form.address.id_for_label }}" rows="3"
+                                          class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all resize-none"
+                                          placeholder="123 Main Street">{{ form.address.value|default:'' }}</textarea>
+                                {% if form.address.errors %}
+                                <p class="text-xs text-red-500 mt-1 font-semibold">{{ form.address.errors.0 }}</p>
+                                {% endif %}
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label for="{{ form.city.id_for_label }}" class="block text-sm font-bold text-gray-700 mb-2">
+                                        City <span class="text-red-500">*</span>
+                                    </label>
+                                    <input type="text" name="{{ form.city.name }}" id="{{ form.city.id_for_label }}"
+                                           value="{{ form.city.value|default:'' }}"
+                                           class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+                                           placeholder="City">
+                                    {% if form.city.errors %}
+                                    <p class="text-xs text-red-500 mt-1 font-semibold">{{ form.city.errors.0 }}</p>
+                                    {% endif %}
+                                </div>
+                                <div>
+                                    <label for="{{ form.state_province.id_for_label }}" class="block text-sm font-bold text-gray-700 mb-2">State/Province</label>
+                                    {{ form.state_province }}
+                                    {% if form.state_province.errors %}
+                                    <p class="text-xs text-red-500 mt-1 font-semibold">{{ form.state_province.errors.0 }}</p>
+                                    {% endif %}
+                                </div>
+                                <div>
+                                    <label for="{{ form.postal_code.id_for_label }}" class="block text-sm font-bold text-gray-700 mb-2">
+                                        Postal Code <span class="text-red-500">*</span>
+                                    </label>
+                                    <input type="text" name="{{ form.postal_code.name }}" id="{{ form.postal_code.id_for_label }}"
+                                           value="{{ form.postal_code.value|default:'' }}"
+                                           class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+                                           placeholder="12345">
+                                    {% if form.postal_code.errors %}
+                                    <p class="text-xs text-red-500 mt-1 font-semibold">{{ form.postal_code.errors.0 }}</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="md:w-1/2">
+                                <label for="{{ form.country.id_for_label }}" class="block text-sm font-bold text-gray-700 mb-2">
+                                    Country <span class="text-red-500">*</span>
+                                </label>
+                                {{ form.country }}
+                                {% if form.country.errors %}
+                                <p class="text-xs text-red-500 mt-1 font-semibold">{{ form.country.errors.0 }}</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Organization Settings -->
+                    <section class="space-y-6">
+                        <h5 class="text-xs font-bold text-indigo-600 uppercase tracking-widest flex items-center">
+                            <span class="w-8 h-px bg-indigo-100 mr-3"></span> Organization Settings
+                        </h5>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label for="{{ form.default_currency.id_for_label }}" class="block text-sm font-bold text-gray-700 mb-2">
+                                    Default Currency <span class="text-red-500">*</span>
+                                </label>
+                                {{ form.default_currency }}
+                                {% if form.default_currency.errors %}
+                                <p class="text-xs text-red-500 mt-1 font-semibold">{{ form.default_currency.errors.0 }}</p>
+                                {% endif %}
+                            </div>
+                            <div>
+                                <label for="{{ form.timezone.id_for_label }}" class="block text-sm font-bold text-gray-700 mb-2">
+                                    Timezone <span class="text-red-500">*</span>
+                                </label>
+                                {{ form.timezone }}
+                                {% if form.timezone.errors %}
+                                <p class="text-xs text-red-500 mt-1 font-semibold">{{ form.timezone.errors.0 }}</p>
+                                {% endif %}
+                            </div>
+                            <div>
+                                <label for="{{ form.fiscal_year_start.id_for_label }}" class="block text-sm font-bold text-gray-700 mb-2">
+                                    Fiscal Year Start <span class="text-red-500">*</span>
+                                </label>
+                                <input type="date" name="{{ form.fiscal_year_start.name }}" id="{{ form.fiscal_year_start.id_for_label }}"
+                                       value="{{ form.fiscal_year_start.value|default:'' }}"
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
+                                {% if form.fiscal_year_start.errors %}
+                                <p class="text-xs text-red-500 mt-1 font-semibold">{{ form.fiscal_year_start.errors.0 }}</p>
+                                {% endif %}
+                            </div>
+                            <div>
+                                <label for="{{ form.fiscal_year_end.id_for_label }}" class="block text-sm font-bold text-gray-700 mb-2">
+                                    Fiscal Year End <span class="text-red-500">*</span>
+                                </label>
+                                <input type="date" name="{{ form.fiscal_year_end.name }}" id="{{ form.fiscal_year_end.id_for_label }}"
+                                       value="{{ form.fiscal_year_end.value|default:'' }}"
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
+                                {% if form.fiscal_year_end.errors %}
+                                <p class="text-xs text-red-500 mt-1 font-semibold">{{ form.fiscal_year_end.errors.0 }}</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Additional Information (Organization Type Specific) -->
+                    {% for field in form %}
+                        {% if field.name not in 'organization_type,name,registration_number,email,email_domain,email_format_pattern,phone,address,city,state_province,country,postal_code,fiscal_year_start,fiscal_year_end,default_currency,timezone,metadata' %}
+                            {% if forloop.first %}
+                            <section class="space-y-6">
+                                <h5 class="text-xs font-bold text-indigo-600 uppercase tracking-widest flex items-center">
+                                    <span class="w-8 h-px bg-indigo-100 mr-3"></span> Additional Information
+                                </h5>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            {% endif %}
+                                    <div>
+                                        <label for="{{ field.id_for_label }}" class="block text-sm font-bold text-gray-700 mb-2">
+                                            {{ field.label }} {% if field.field.required %}<span class="text-red-500">*</span>{% endif %}
+                                        </label>
+                                        {{ field }}
+                                        {% if field.errors %}
+                                        <p class="text-xs text-red-500 mt-1 font-semibold">{{ field.errors.0 }}</p>
+                                        {% endif %}
+                                        {% if field.help_text %}
+                                        <p class="mt-1 text-xs text-gray-400">{{ field.help_text }}</p>
+                                        {% endif %}
+                                    </div>
+                            {% if forloop.last %}
+                                </div>
+                            </section>
+                            {% endif %}
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if form.non_field_errors %}
+                    <div class="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm font-bold">
+                        {{ form.non_field_errors }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Form Actions -->
+                <div class="px-8 py-6 bg-gray-50 border-t border-gray-100 flex justify-between items-center">
+                    <a href="{% url 'organizations:create_type_selection' %}" 
+                       class="inline-flex items-center text-sm font-bold text-gray-400 hover:text-gray-600 transition-colors">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                        </svg>
+                        Back
+                    </a>
+                    <button type="submit" 
+                            class="inline-flex items-center px-10 py-3.5 text-base font-extrabold text-white bg-indigo-600 rounded-xl shadow-lg shadow-indigo-100 hover:bg-indigo-500 hover:-translate-y-0.5 transition-all">
+                        Create Organization
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="space-y-6">
+            <!-- Organization Type Card -->
+            <div class="bg-gradient-to-br from-indigo-600 to-indigo-700 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden">
+                <div class="relative z-10">
+                    <p class="text-xs font-bold text-indigo-200 uppercase tracking-widest mb-2">Selected Template</p>
+                    <h4 class="text-xl font-bold mb-2">{{ organization_type.name }}</h4>
+                    <p class="text-sm text-indigo-100 leading-relaxed">{{ organization_type.description|default:"Industry standard template." }}</p>
+                </div>
+                <svg class="absolute -bottom-4 -right-4 h-24 w-24 text-indigo-500/30 transform rotate-12" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M11 17a1 1 0 001.447.894l4-2A1 1 0 0017 15V9.236a1 1 0 00-1.447-.894l-4 2a1 1 0 00-.553.894V17zM15.211 6.276a1 1 0 000-1.788l-4.764-2.382a1 1 0 00-.894 0L4.789 4.488a1 1 0 000 1.788l4.764 2.382a1 1 0 00.894 0l4.764-2.382zM4.447 8.342A1 1 0 003 9.236V15a1 1 0 00.553.894l4 2A1 1 0 009 17v-5.764a1 1 0 00-.553-.894l-4-2z"/>
+                </svg>
+            </div>
+
+            <!-- Departments Preview Card -->
+            <div class="bg-white shadow-xl rounded-3xl border border-gray-100 overflow-hidden">
+                <div class="p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h5 class="text-xs font-bold text-gray-900 uppercase tracking-widest">
+                            Departments (<span id="departmentsPreviewCount">{{ initial_departments|length }}</span>)
+                        </h5>
+                        <button type="button" 
+                                data-open-departments-modal 
+                                class="text-indigo-600 hover:text-indigo-500 text-xs font-bold underline transition-colors">
+                            Customize
+                        </button>
+                    </div>
+                    <div id="departmentsPreviewList" class="flex flex-wrap gap-2">
+                        {% for dept in initial_departments %}
+                        <span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-50 text-indigo-700 text-xs font-bold border border-gray-100">
+                            {% if dept.name %}{{ dept.name }}{% else %}{{ dept }}{% endif %}
+                        </span>
+                        {% endfor %}
+                    </div>
+=======
 {% block title %}Create Organization - {{ organization_type.name }}{% endblock %}
 
 {% block content %}
@@ -348,11 +695,75 @@
                     <button type="button" data-save-departments class="px-4 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-500 transition shadow-md">
                         Save Changes
                     </button>
+>>>>>>> fca462843758706584c256c52ce188cb8684abac
                 </div>
             </div>
         </div>
     </div>
 </div>
+<<<<<<< HEAD
+
+<!-- Department Customize Modal -->
+<div id="departmentCustomizeModal" class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center z-50 hidden p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden max-h-[90vh] flex flex-col">
+        <div class="p-6 border-b border-gray-100 flex items-center justify-between bg-gray-50/50 flex-shrink-0">
+            <div>
+                <h2 class="text-xl font-bold text-gray-900">Customize Departments</h2>
+                <p class="text-xs text-gray-500 font-medium mt-1">Rename or add departments for your organization.</p>
+            </div>
+            <button type="button" class="text-gray-400 hover:text-gray-600 transition-colors" data-modal-close>
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+        <div class="p-6 overflow-y-auto flex-1">
+            <div id="departmentEditorList" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+        </div>
+        <div class="p-6 bg-gray-50 border-t border-gray-100 flex justify-between items-center flex-shrink-0">
+            <button type="button" 
+                    data-add-department 
+                    class="inline-flex items-center px-4 py-2 text-sm font-bold text-indigo-600 bg-white border border-indigo-200 rounded-xl hover:bg-indigo-50 transition-colors">
+                <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
+                </svg>
+                Add Department
+            </button>
+            <div class="flex gap-3">
+                <button type="button" 
+                        data-modal-close 
+                        class="px-5 py-2 text-sm font-bold text-gray-500 hover:text-gray-700 transition-colors">
+                    Cancel
+                </button>
+                <button type="button" 
+                        data-save-departments 
+                        class="px-8 py-2 text-sm font-bold text-white bg-indigo-600 rounded-xl shadow-lg hover:bg-indigo-500 transition-all">
+                    Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    select, input[type="text"], input[type="email"], input[type="tel"], input[type="url"], input[type="date"], textarea {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border: 1px solid #e5e7eb;
+        border-radius: 0.75rem;
+        font-size: 0.875rem;
+        transition: all 0.2s;
+    }
+    select:focus, input:focus, textarea:focus {
+        border-color: #4f46e5;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    }
+    .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #e0e7ff; border-radius: 10px; }
+</style>
+=======
+>>>>>>> fca462843758706584c256c52ce188cb8684abac
 {% endblock %}
 
 {% block extra_js %}
@@ -370,7 +781,10 @@
     const saveButton = modal ? modal.querySelector('[data-save-departments]') : null;
     const closeButtons = modal ? modal.querySelectorAll('[data-modal-close]') : [];
     const editorList = document.getElementById('departmentEditorList');
+<<<<<<< HEAD
+=======
 
+>>>>>>> fca462843758706584c256c52ce188cb8684abac
     const initialDataElement = document.getElementById('initial-departments-data');
     const defaultDataElement = document.getElementById('default-departments-data');
 
@@ -378,6 +792,34 @@
     let modalDepartments = [];
 
     function parseJsonElement(element) {
+<<<<<<< HEAD
+        if (!element) return [];
+        try { return JSON.parse(element.textContent) || []; } catch (e) { return []; }
+    }
+
+    departmentsData = parseJsonElement(initialDataElement);
+    if (!departmentsData.length) departmentsData = parseJsonElement(defaultDataElement);
+
+    function sanitize(list) {
+        const uniqueNames = new Set();
+        return list
+            .map(item => {
+                if (typeof item === 'string') return item.trim();
+                if (item && typeof item === 'object' && item.name) return item.name.trim();
+                return '';
+            })
+            .filter(name => name && !uniqueNames.has(name.toLowerCase()) && (uniqueNames.add(name.toLowerCase()) || true));
+    }
+
+    function renderPreview(list) {
+        if (!previewList) return;
+        previewList.innerHTML = '';
+        if (previewCount) previewCount.textContent = list.length;
+
+        list.forEach(name => {
+            const pill = document.createElement('span');
+            pill.className = 'inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-50 text-indigo-700 text-xs font-bold border border-gray-100';
+=======
         if (!element) {
             return [];
         }
@@ -431,11 +873,47 @@
         list.forEach(name => {
             const pill = document.createElement('span');
             pill.className = 'inline-flex items-center px-3 py-1 rounded-full bg-white text-indigo-700 text-sm font-medium shadow-sm border border-indigo-100';
+>>>>>>> fca462843758706584c256c52ce188cb8684abac
             pill.textContent = name;
             previewList.appendChild(pill);
         });
     }
 
+<<<<<<< HEAD
+    function renderDepartmentEditor() {
+        if (!editorList) return;
+        editorList.innerHTML = '';
+        
+        if (!modalDepartments.length) {
+            editorList.innerHTML = '<div class="col-span-full text-center py-8 text-gray-400"><p class="text-sm">No departments yet.</p><p class="text-xs mt-1">Click "Add Department" to create your first one.</p></div>';
+            return;
+        }
+
+        modalDepartments.forEach((name, index) => {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'relative p-4 rounded-2xl border border-gray-100 bg-white group shadow-sm hover:shadow-md transition-shadow';
+            wrapper.innerHTML = `
+                <button type="button" class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition-opacity shadow-md hover:bg-red-600">
+                    <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+                <div class="flex items-center space-x-3">
+                    <div class="bg-indigo-50 p-2 rounded-lg text-indigo-500 flex-shrink-0">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+                    </div>
+                    <input type="text" value="${name}" class="flex-1 text-sm font-bold text-gray-700 focus:outline-none border-b-2 border-transparent focus:border-indigo-500 transition-colors" placeholder="Department name">
+                </div>
+            `;
+            wrapper.querySelector('button').onclick = () => { modalDepartments.splice(index, 1); renderDepartmentEditor(); };
+            wrapper.querySelector('input').oninput = (e) => { modalDepartments[index] = e.target.value; };
+            editorList.appendChild(wrapper);
+        });
+    }
+
+    function syncDepartments() {
+        const clean = sanitize(modalDepartments.length ? modalDepartments : departmentsData);
+        departmentsData = clean;
+        if (hiddenInput) hiddenInput.value = JSON.stringify(clean);
+=======
     function syncDepartments() {
         // 1. Sanitize and update the master data array
         const clean = sanitize(modalDepartments.length ? modalDepartments : departmentsData);
@@ -447,17 +925,25 @@
         }
 
         // 3. Update the visual preview on the main form page
+>>>>>>> fca462843758706584c256c52ce188cb8684abac
         renderPreview(clean);
     }
 
     function closeModal() {
+<<<<<<< HEAD
+=======
         if (!modal) {
             return;
         }
+>>>>>>> fca462843758706584c256c52ce188cb8684abac
         modal.classList.add('hidden');
         document.body.classList.remove('overflow-hidden');
     }
 
+<<<<<<< HEAD
+    function openModal() {
+        modalDepartments = [...departmentsData];
+=======
     function renderDepartmentEditor() {
         if (!editorList) {
             return;
@@ -518,11 +1004,26 @@
         }
          // Clone the current master data for editing
         modalDepartments = departmentsData.slice();
+>>>>>>> fca462843758706584c256c52ce188cb8684abac
         renderDepartmentEditor();
         modal.classList.remove('hidden');
         document.body.classList.add('overflow-hidden');
     }
 
+<<<<<<< HEAD
+    if (openModalButton) openModalButton.onclick = openModal;
+    closeButtons.forEach(btn => btn.onclick = closeModal);
+    if (saveButton) saveButton.onclick = () => { syncDepartments(); closeModal(); };
+    if (addButton) addButton.onclick = () => { modalDepartments.push(`New Department ${modalDepartments.length + 1}`); renderDepartmentEditor(); };
+
+    if (modal) {
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+    }
+    if (form) form.addEventListener('submit', syncDepartments);
+
+    syncDepartments();
+})();
+=======
     function saveDepartments() {
         // Update the master data from the modal's edited list
         departmentsData = sanitize(modalDepartments);
@@ -576,5 +1077,6 @@
     // Initial setup when the page loads
     syncDepartments();
  })();
+>>>>>>> fca462843758706584c256c52ce188cb8684abac
 </script>
 {% endblock %}

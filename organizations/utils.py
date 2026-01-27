@@ -57,7 +57,11 @@ def create_organization_with_defaults(
     
     # Get fiscal year from template if not provided
     if not fiscal_year_start or not fiscal_year_end:
+<<<<<<< HEAD
+        template = org_type.fiscal_year_template or {}
+=======
         template = org_type.fiscal_year_template
+>>>>>>> fca462843758706584c256c52ce188cb8684abac
         current_year = timezone.now().year
         
         if template.get('default_type') == 'fiscal_year':
@@ -78,6 +82,35 @@ def create_organization_with_defaults(
             
             fiscal_year_start = date(current_year, start_month, start_day)
             fiscal_year_end = date(current_year, end_month, end_day)
+<<<<<<< HEAD
+
+    # Auto-detect email domain if not provided
+    if not email_domain and email and '@' in email:
+        email_domain = email.split('@')[1].strip()
+
+    # Create the organization
+    organization = Organization.objects.create(
+        organization_type=org_type,
+        name=name,
+        registration_number=registration_number,
+        email=email,
+        email_domain=email_domain,
+        phone=phone,
+        address=address,
+        city=city,
+        state_province=state_province,
+        country=country,
+        postal_code=postal_code,
+        fiscal_year_start=fiscal_year_start,
+        fiscal_year_end=fiscal_year_end,
+        default_currency=default_currency,
+        timezone=timezone_name,
+        created_by=created_by,
+        metadata=metadata or {}
+    )
+    
+    # Note: email_format_pattern is handled separately in the view
+=======
     
             # Auto-detect email domain if not provided
             if not email_domain and email and '@' in email:
@@ -105,6 +138,7 @@ def create_organization_with_defaults(
             )
             
             # Note: email_format_pattern is handled separately in the view
+>>>>>>> fca462843758706584c256c52ce188cb8684abac
     
     # Create default departments
     created_departments = []
