@@ -1,0 +1,156 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Budget System V3{% endblock %}</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        /* Optional: Tailwind doesn't need custom CSS unless for specific overrides */
+        .organization-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+    <nav class="bg-gray-800 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center">
+                    <a class="flex-shrink-0 text-white text-xl font-extrabold tracking-wider" href="{% url 'home' %}">
+                        <span class="inline-block align-middle mr-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 13h.01M9 9h.01M15 13h.01M15 9h.01M10 7H6a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V9a2 2 0 00-2-2h-4" />
+                            </svg>
+                        </span>
+                        Budget System V3
+                    </a>
+                </div>
+
+                {% with current_url=request.resolver_match.url_name %}
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-center space-x-3">
+                        <a href="{% url 'home' %}"
+                           title="Home"
+                           class="flex items-center justify-center w-11 h-11 rounded-xl transition-all duration-150 {% if current_url == 'home' %}bg-indigo-600 text-white shadow-lg{% else %}text-gray-300 hover:bg-gray-700 hover:text-white{% endif %}">
+                            <span class="sr-only">Home</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9.75L12 3l9 6.75M4.5 10.5V21h6v-4.5h3V21h6V10.5" />
+                            </svg>
+                        </a>
+                        <a href="{% url 'organizations:list' %}"
+                           title="Organizations"
+                           class="flex items-center justify-center w-11 h-11 rounded-xl transition-all duration-150 {% if request.resolver_match and request.resolver_match.app_name == 'organizations' %}bg-indigo-600 text-white shadow-lg{% else %}text-gray-300 hover:bg-gray-700 hover:text-white{% endif %}">
+                            <span class="sr-only">Organizations</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16M7 3h10a2 2 0 012 2v14a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2z" />
+                            </svg>
+                        </a>
+                        <a href="{% url 'departments:list' %}"
+                           title="Departments"
+                           class="flex items-center justify-center w-11 h-11 rounded-xl transition-all duration-150 {% if request.resolver_match.app_name == 'departments' %}bg-indigo-600 text-white shadow-lg{% else %}text-gray-300 hover:bg-gray-700 hover:text-white{% endif %}">
+                            <span class="sr-only">Departments</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 10.5h12M6 14.25h12M6 6.75h12M4.5 5.25v13.5a1.5 1.5 0 001.5 1.5h12a1.5 1.5 0 001.5-1.5V5.25A1.5 1.5 0 0018 3.75H6A1.5 1.5 0 004.5 5.25z" />
+                            </svg>
+                        </a>
+{#                        {% if request.resolver_match and request.resolver_match.app_name == 'organizations' %}#}
+{#                        <button type="button"#}
+{#                                onclick="window.location.href='{% url 'organizations:create_type_selection' %}'"#}
+{#                                title="Create Organization"#}
+{#                                class="flex items-center justify-center w-11 h-11 rounded-xl bg-emerald-600 text-white hover:bg-emerald-500 transition-all duration-150 shadow-lg">#}
+{#                            <span class="sr-only">Create Organization</span>#}
+{#                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">#}
+{#                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />#}
+{#                            </svg>#}
+{#                        </button>#}
+{#                        {% endif %}#}
+                    </div>
+                </div>
+                {% endwith %}
+
+                <div class="hidden md:block">
+                    <div class="ml-4 flex items-center md:ml-6">
+                        {% if user.is_authenticated %}
+                        <div class="relative">
+                            <button id="user-menu-button" type="button" class="max-w-xs bg-gray-800 rounded-full flex items-center text-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-white p-2 text-white hover:text-gray-300" aria-expanded="false" aria-haspopup="true">
+                                <span class="sr-only">Open user menu</span>
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <span class="ml-2 font-medium">{{ user.get_full_name|default:user.username }}</span>
+                            </button>
+                            <div id="user-menu-dropdown" class="origin-top-right absolute right-0 mt-2 w-48 rounded-md shadow-lg py-1 bg-white ring-1 ring-black ring-opacity-5 focus:outline-none hidden z-50">
+                                {% if user.profile.role == 'SYSTEM_ADMIN' or user.profile.role == 'SUPER_ADMIN' %}
+                                <a href="{% url 'accounts:send_invitation' %}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 inline mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                                    </svg>
+                                    Send Invitation
+                                </a>
+                                <div class="border-t border-gray-100 my-1"></div>
+                                {% endif %}
+                                <a href="{% url 'admin:index' %}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Admin Panel</a>
+                                <a href="{% url 'accounts:logout' %}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Logout</a>
+                            </div>
+                        </div>
+                        {% else %}
+                        <a href="{% url 'admin:login' %}" class="text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium">
+                            Login
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+
+                </div>
+        </div>
+    </nav>
+
+    {% if messages %}
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
+        {% for message in messages %}
+        {% comment %} Tailwind alerts based on Bootstrap tags: success, warning, danger, info {% endcomment %}
+        <div class="p-4 rounded-lg flex items-center justify-between {% if message.tags == 'success' %}bg-green-100 border-l-4 border-green-500 text-green-700{% elif message.tags == 'warning' %}bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700{% elif message.tags == 'error' or message.tags == 'danger' %}bg-red-100 border-l-4 border-red-500 text-red-700{% else %}bg-blue-100 border-l-4 border-blue-500 text-blue-700{% endif %} shadow-md mb-4" role="alert">
+            <p>{{ message }}</p>
+            <button type="button" onclick="this.parentElement.style.display='none'" class="text-gray-500 hover:text-gray-700 focus:outline-none">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="bg-white shadow-inner border-t border-gray-200 mt-auto">
+        <div class="max-w-7xl mx-auto py-4 px-4 sm:px-6 lg:px-8 text-center">
+            <p class="text-sm text-gray-500">&copy; {% now "Y" %} Budget System V3. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.getElementById('user-menu-button')?.addEventListener('click', function() {
+            const dropdown = document.getElementById('user-menu-dropdown');
+            dropdown.classList.toggle('hidden');
+        });
+        // Close the dropdown if the user clicks outside
+        document.addEventListener('click', function(event) {
+            const button = document.getElementById('user-menu-button');
+            const dropdown = document.getElementById('user-menu-dropdown');
+            if (button && dropdown && !button.contains(event.target) && !dropdown.contains(event.target)) {
+                dropdown.classList.add('hidden');
+            }
+        });
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,626 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Edit Department - {{ department.name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto bg-white rounded-xl shadow-md p-8">
+    <!-- Messages -->
+    {% if messages %}
+    <div class="mb-6 space-y-2">
+        {% for message in messages %}
+        <div class="p-4 rounded-lg border-2 {% if message.tags == 'error' %}bg-red-50 border-red-300 text-red-800{% elif message.tags == 'success' %}bg-green-50 border-green-300 text-green-800{% elif message.tags == 'warning' %}bg-yellow-50 border-yellow-300 text-yellow-800{% else %}bg-blue-50 border-blue-300 text-blue-800{% endif %} flex items-start">
+            <div class="flex-shrink-0">
+                {% if message.tags == 'error' %}
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                {% elif message.tags == 'success' %}
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                {% else %}
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                {% endif %}
+            </div>
+            <div class="ml-3 flex-1">
+                <p class="font-medium">{{ message }}</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">Edit Department</h1>
+            <span class="text-sm text-gray-500">Last updated {{ department.updated_at|date:"M d, Y H:i" }}</span>
+        </div>
+        <a href="{% url 'departments:detail' dept_id=department.id %}" id="backButton" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg shadow-sm hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 flex items-center transition duration-150 ease-in-out">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            Back to Details
+        </a>
+    </div>
+
+    <form method="POST" id="departmentForm">
+        {% csrf_token %}
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Name -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Department Name <span class="text-red-500">*</span></label>
+                {{ form.name }}
+                {% if form.name.errors %}
+                    <p class="text-sm text-red-600 mt-1">{{ form.name.errors.0 }}</p>
+                {% endif %}
+            </div>
+
+            <!-- Code - Split Field -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">
+                    Department Code
+                    <span class="text-xs text-gray-500 font-normal ml-1">(Optional)</span>
+                </label>
+                <!-- Hide original Django form field -->
+                <input type="hidden" name="code" id="id_code" value="{{ form.code.value|default:'' }}">
+                
+                <div class="flex items-center border border-gray-300 rounded-lg shadow-sm overflow-hidden focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500">
+                    <!-- Parent Code Prefix (Left Side - Read-only) -->
+                    <div id="parentCodePrefix" class="px-4 py-2 bg-gray-100 text-gray-600 font-mono text-sm border-r border-gray-300 min-w-[80px] text-center flex items-center justify-center transition-colors duration-200">
+                        <span id="parentCodeText">—</span>
+                    </div>
+                    <!-- User Input (Right Side) -->
+                    <input 
+                        type="text" 
+                        id="code_user_input" 
+                        value="{{ user_code_input|default:'' }}"
+                        maxlength="5"
+                        pattern="[A-Z0-9]{0,5}"
+                        class="flex-1 px-4 py-2 border-0 focus:ring-0 focus:outline-none font-mono text-sm uppercase"
+                        placeholder="ABC"
+                        title="Enter 3-5 uppercase letters/numbers (standard: 3 digits)"
+                    >
+                    <!-- Info Icon with Tooltip -->
+                    <div class="relative group px-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400 cursor-help" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <!-- Tooltip -->
+                        <div class="absolute right-0 bottom-full mb-2 w-64 p-3 bg-gray-900 text-white text-xs rounded-lg shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-10 pointer-events-none">
+                            <p class="font-semibold mb-1">Code Format:</p>
+                            <p>• Standard: 3 uppercase letters/numbers</p>
+                            <p>• Maximum: 5 characters</p>
+                            <p>• Parent code prefix shown on left (auto-updates)</p>
+                            <p class="mt-2 text-gray-300">Example: <span class="font-mono">HR_REC</span> (HR from parent + REC from you)</p>
+                        </div>
+                    </div>
+                </div>
+                {% if form.code.errors %}
+                    <p class="text-sm text-red-600 mt-1">{{ form.code.errors.0 }}</p>
+                {% endif %}
+            </div>
+
+            <!-- Parent Department -->
+            <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Parent Department <span class="text-xs text-gray-500 font-normal">(Optional)</span></label>
+                {{ form.parent_department }}
+                <p class="text-xs text-gray-500 mt-1">Select a parent department to create a hierarchical structure. Leave empty for a top-level department.</p>
+                {% if form.parent_department.errors %}
+                    <p class="text-sm text-red-600 mt-1">{{ form.parent_department.errors.0 }}</p>
+                {% endif %}
+            </div>
+
+            <!-- Description -->
+            <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Description <span class="text-xs text-gray-500 font-normal">(Optional)</span></label>
+                {{ form.description }}
+                {% if form.description.errors %}
+                    <p class="text-sm text-red-600 mt-1">{{ form.description.errors.0 }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Department Settings Section -->
+        <div class="mt-8 border-t border-gray-200 pt-6">
+            <h3 class="text-lg font-medium text-gray-800 mb-4">Department Settings</h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Administrative Department Toggle -->
+                <div class="flex items-start p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                    <div class="flex items-center h-5 mt-0.5">
+                        <input 
+                            type="checkbox" 
+                            name="is_administrative" 
+                            id="id_is_administrative" 
+                            class="h-5 w-5 text-amber-600 focus:ring-amber-500 border-gray-300 rounded"
+                            {% if department.is_administrative %}checked{% endif %}
+                        >
+                    </div>
+                    <div class="ml-3 flex-1">
+                        <label for="id_is_administrative" class="text-sm font-medium text-gray-700 cursor-pointer">
+                            Administrative Department
+                        </label>
+                        <p class="text-xs text-gray-600 mt-1">
+                            Administrative departments handle organizational oversight, finance, and compliance functions.
+                        </p>
+                    </div>
+                    {% if form.is_administrative.errors %}
+                        <p class="text-sm text-red-600 mt-1">{{ form.is_administrative.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <!-- Active Status Toggle -->
+                {% if form.is_active %}
+                <div class="flex items-start p-4 bg-gray-50 border border-gray-200 rounded-lg">
+                    <div class="flex items-center h-5 mt-0.5">
+                        <input 
+                            type="checkbox" 
+                            name="is_active" 
+                            id="statusToggle" 
+                            class="h-5 w-5 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                            {% if department.is_active %}checked{% endif %}
+                        >
+                    </div>
+                    <div class="ml-3 flex-1">
+                        <label for="statusToggle" class="text-sm font-medium text-gray-700 cursor-pointer">
+                            Active Department
+                        </label>
+                        <p class="text-xs text-gray-600 mt-1">
+                            Inactive departments are hidden from most views but can be reactivated later.
+                        </p>
+                    </div>
+                    {% if form.is_active.errors %}
+                        <p class="text-sm text-red-600 mt-1">{{ form.is_active.errors.0 }}</p>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="mt-8 flex justify-end space-x-3">
+            <a href="{% url 'departments:detail' dept_id=department.id %}" class="px-4 py-2 border rounded-md text-gray-600 hover:bg-gray-100">Cancel</a>
+            <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">Save Changes</button>
+        </div>
+    </form>
+</div>
+
+<!-- Deactivation Modal -->
+<div id="deactivateModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg p-6 shadow-xl max-w-md">
+        <h2 class="text-lg font-semibold text-gray-800 mb-2">Deactivate Department?</h2>
+        <p class="text-sm text-gray-600 mb-4">
+            You are about to deactivate this department. This should only be done during closure or restructuring. Proceed?
+        </p>
+        <div class="flex justify-end space-x-3">
+            <button type="button" id="cancelDeactivate" class="px-4 py-2 bg-gray-100 rounded-md hover:bg-gray-200">Cancel</button>
+            <button type="button" id="confirmDeactivate" class="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700">Deactivate</button>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Get elements
+    const parentDepartmentSelect = document.getElementById('id_parent_department');
+    const parentCodePrefix = document.getElementById('parentCodePrefix');
+    const parentCodeText = document.getElementById('parentCodeText');
+    const codeInput = document.getElementById('id_code'); // Hidden Django field
+    const codeUserInput = document.getElementById('code_user_input'); // Visible user input
+    const statusToggle = document.getElementById('statusToggle');
+    const deactivateModal = document.getElementById('deactivateModal');
+    const cancelDeactivate = document.getElementById('cancelDeactivate');
+    const confirmDeactivate = document.getElementById('confirmDeactivate');
+    const departmentForm = document.getElementById('departmentForm');
+    const backButton = document.getElementById('backButton');
+    
+    // Track form changes
+    let formChanged = false;
+    const initialFormData = new FormData(departmentForm);
+    
+    // Function to check if form has changed
+    function checkFormChanges() {
+        const currentFormData = new FormData(departmentForm);
+        for (let [key, value] of currentFormData.entries()) {
+            if (key !== 'csrfmiddlewaretoken') {
+                const initialValue = initialFormData.get(key);
+                if (initialValue !== value) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+    
+    // Monitor form changes
+    departmentForm.addEventListener('input', () => {
+        formChanged = checkFormChanges();
+    });
+    departmentForm.addEventListener('change', () => {
+        formChanged = checkFormChanges();
+    });
+    
+    // Handle back button click
+    if (backButton) {
+        backButton.addEventListener('click', function(e) {
+            if (formChanged) {
+                e.preventDefault();
+                // Show warning modal
+                if (confirm('You have unsaved changes. Are you sure you want to leave? Your changes will be lost.')) {
+                    window.location.href = backButton.href;
+                }
+            }
+        });
+    }
+    
+    // Warn before leaving page if form has changed
+    window.addEventListener('beforeunload', function(e) {
+        if (formChanged) {
+            e.preventDefault();
+            e.returnValue = 'You have unsaved changes. Are you sure you want to leave?';
+            return e.returnValue;
+        }
+    });
+
+    // Department data for parent code lookup
+    const departmentData = {{ department_data|safe }};
+    const currentParentId = '{{ current_parent_id|default:"" }}';
+
+    // Function to update parent code prefix
+    function updateParentCodePrefix() {
+        const selectedParentId = parentDepartmentSelect ? parentDepartmentSelect.value : '';
+        
+        if (selectedParentId && selectedParentId !== '') {
+            // Find parent department code
+            const parentDept = departmentData.find(dept => dept.id === selectedParentId);
+            if (parentDept && parentDept.code) {
+                parentCodeText.textContent = parentDept.code;
+                parentCodePrefix.classList.remove('bg-gray-100', 'text-gray-600');
+                parentCodePrefix.classList.add('bg-blue-50', 'text-blue-700', 'font-semibold');
+            } else {
+                parentCodeText.textContent = '—';
+                parentCodePrefix.classList.remove('bg-blue-50', 'text-blue-700', 'font-semibold');
+                parentCodePrefix.classList.add('bg-gray-100', 'text-gray-600');
+            }
+        } else {
+            // No parent selected
+            parentCodeText.textContent = '—';
+            parentCodePrefix.classList.remove('bg-blue-50', 'text-blue-700', 'font-semibold');
+            parentCodePrefix.classList.add('bg-gray-100', 'text-gray-600');
+        }
+    }
+
+    // Initialize parent code prefix on page load
+    if (currentParentId && parentDepartmentSelect) {
+        parentDepartmentSelect.value = currentParentId;
+    }
+    updateParentCodePrefix();
+
+    // Update parent code prefix when parent department changes
+    if (parentDepartmentSelect) {
+        parentDepartmentSelect.addEventListener('change', updateParentCodePrefix);
+    }
+
+    // Auto-uppercase and limit code input
+    if (codeUserInput) {
+        codeUserInput.addEventListener('input', function(e) {
+            // Convert to uppercase and remove invalid characters
+            let value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+            
+            // Limit to 5 characters
+            if (value.length > 5) {
+                value = value.substring(0, 5);
+            }
+            
+            e.target.value = value;
+        });
+
+        // Prevent lowercase input
+        codeUserInput.addEventListener('keypress', function(e) {
+            const char = String.fromCharCode(e.which);
+            if (!/[A-Z0-9]/.test(char)) {
+                e.preventDefault();
+            }
+        });
+    }
+
+    // Handle form submission - combine parent code + user input
+    if (departmentForm && codeInput && codeUserInput) {
+        departmentForm.addEventListener('submit', function(e) {
+            const selectedParentId = parentDepartmentSelect ? parentDepartmentSelect.value : '';
+            const userCodeInput = codeUserInput.value.trim().toUpperCase();
+            
+            if (selectedParentId && selectedParentId !== '') {
+                // Has parent - combine codes
+                const parentDept = departmentData.find(dept => dept.id === selectedParentId);
+                if (parentDept && parentDept.code) {
+                    if (userCodeInput) {
+                        // Combine: parent_code + _ + user_input
+                        codeInput.value = parentDept.code + '_' + userCodeInput;
+                    } else {
+                        // No user input, use parent code only
+                        codeInput.value = parentDept.code;
+                    }
+                } else if (userCodeInput) {
+                    // Parent has no code, use user input only
+                    codeInput.value = userCodeInput;
+                } else {
+                    codeInput.value = '';
+                }
+            } else {
+                // No parent - use user input as-is
+                codeInput.value = userCodeInput;
+            }
+        });
+    }
+
+    // Status toggle with modal
+    if (statusToggle) {
+        statusToggle.addEventListener('change', (e) => {
+            if (!e.target.checked) {
+                e.preventDefault();
+                deactivateModal.classList.remove('hidden');
+            }
+        });
+    }
+
+    if (cancelDeactivate) {
+        cancelDeactivate.addEventListener('click', () => {
+            deactivateModal.classList.add('hidden');
+            if (statusToggle) {
+                statusToggle.checked = true;
+            }
+        });
+    }
+
+    if (confirmDeactivate) {
+        confirmDeactivate.addEventListener('click', () => {
+            deactivateModal.classList.add('hidden');
+            if (statusToggle) {
+                statusToggle.checked = false;
+            }
+        });
+    }
+});
+</script>
+{% endblock %}
+
+{##}
+{#{% extends 'base.html' %}#}
+{##}
+{#{% block title %}Edit {{ department.name }} - Budget System V3{% endblock %}#}
+{##}
+{#{% block content %}#}
+{##}
+{#<div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">#}
+{#    <div>#}
+{#        <p class="text-sm uppercase tracking-wide text-indigo-600 font-semibold">Editing Department</p>#}
+{#        <h1 class="text-3xl font-bold text-gray-900 mt-1 flex items-center">#}
+{#            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 mr-3 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">#}
+{#                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036L6.5 21H3v-3.5L15.232 5.232z" />#}
+{#            </svg>#}
+{#            {{ department.name }}#}
+{#        </h1>#}
+{#        <p class="text-gray-500 mt-1">Make changes to the department in **{{ organization.name }}**.</p>#}
+{#    </div>#}
+{#    <div class="flex items-center gap-3">#}
+{#        <a href="{% url 'departments:detail' dept_id=department.id %}" class="inline-flex items-center px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-100 transition">#}
+{#            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">#}
+{#                <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />#}
+{#            </svg>#}
+{#            Back to Department#}
+{#        </a>#}
+{#    </div>#}
+{#</div>#}
+{##}
+{#<div class="bg-white shadow-xl rounded-lg overflow-hidden border border-gray-100 p-8">#}
+{#    <form method="post" id="departmentUpdateForm">#}
+{#        {% csrf_token %}#}
+{##}
+{#        <div class="border-b border-gray-200 mb-6">#}
+{#            <nav class="-mb-px flex space-x-8" aria-label="Tabs">#}
+{#                <button type="button" data-tab-target="#general-info" class="tab-button border-b-2 border-indigo-500 text-indigo-600 py-2 px-1 font-medium text-sm">#}
+{#                    General Information#}
+{#                </button>#}
+{#                <button type="button" data-tab-target="#admin-settings" class="tab-button border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 py-2 px-1 font-medium text-sm">#}
+{#                    Administrative Settings#}
+{#                </button>#}
+{#            </nav>#}
+{#        </div>#}
+{##}
+{#        <div id="general-info" class="tab-content space-y-6">#}
+{#            <div>#}
+{#                <label for="{{ form.name.id_for_label }}" class="block text-sm font-medium text-gray-700">{{ form.name.label }}</label>#}
+{#                {{ form.name|default_input_class:"mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" }}#}
+{#                {% if form.name.errors %}<p class="mt-2 text-sm text-red-600">{{ form.name.errors|striptags }}</p>{% endif %}#}
+{#            </div>#}
+{##}
+{#            <div>#}
+{#                <label for="{{ form.code.id_for_label }}" class="block text-sm font-medium text-gray-700">{{ form.code.label }}</label>#}
+{#                <p class="text-xs text-gray-500 mb-1">{{ form.code.help_text }}</p>#}
+{#                {{ form.code|default_input_class:"mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" }}#}
+{#                {% if form.code.errors %}<p class="mt-2 text-sm text-red-600">{{ form.code.errors|striptags }}</p>{% endif %}#}
+{#            </div>#}
+{##}
+{#            <div>#}
+{#                <label for="{{ form.parent_department.id_for_label }}" class="block text-sm font-medium text-gray-700">{{ form.parent_department.label }}</label>#}
+{#                <p class="text-xs text-gray-500 mb-1">Select a parent department to establish hierarchy.</p>#}
+{#                {{ form.parent_department|default_input_class:"mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" }}#}
+{#                {% if form.parent_department.errors %}<p class="mt-2 text-sm text-red-600">{{ form.parent_department.errors|striptags }}</p>{% endif %}#}
+{#            </div>#}
+{##}
+{#            <div>#}
+{#                <label for="{{ form.description.id_for_label }}" class="block text-sm font-medium text-gray-700">{{ form.description.label }}</label>#}
+{#                {{ form.description|default_input_class:"mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" }}#}
+{#                {% if form.description.errors %}<p class="mt-2 text-sm text-red-600">{{ form.description.errors|striptags }}</p>{% endif %}#}
+{#            </div>#}
+{#            #}
+{#            </div>#}
+{##}
+{#        <div id="admin-settings" class="tab-content space-y-6 hidden">#}
+{#            #}
+{#            <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200">#}
+{#                <div class="flex-grow">#}
+{#                    <label class="text-sm font-medium text-gray-700 flex items-center">#}
+{#                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2h2M7 5h10a2 2 0 012 2v4M7 5a2 2 0 00-2 2v4m0 0h14" /></svg>#}
+{#                        Administrative Department#}
+{#                    </label>#}
+{#                    <p class="text-xs text-gray-500 mt-1">{{ form.is_administrative.help_text }}</p>#}
+{#                </div>#}
+{#                {% include 'components/toggle_field.html' with field=form.is_administrative field_id="is_administrative_toggle" %}#}
+{#            </div>#}
+{##}
+{#            <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200">#}
+{#                <div class="flex-grow">#}
+{#                    <label class="text-sm font-medium text-gray-700 flex items-center">#}
+{#                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.108a9 9 0 11-12.72 12.72M21.123 6.879l-4.49 4.49-2.036 2.035" /></svg>#}
+{#                        Status: Active#}
+{#                    </label>#}
+{#                    <p class="text-xs text-gray-500 mt-1">Controls the department's operational status.</p>#}
+{#                    <span class="text-xs text-red-500">Deactivating requires admin confirmation.</span>#}
+{#                </div>#}
+{#                {% if is_admin_or_superadmin %}#}
+{#                    <label class="relative inline-flex items-center cursor-pointer">#}
+{#                        <input type="checkbox" name="{{ form.is_active.name }}" value="true" class="sr-only peer" id="is_active_toggle" #}
+{#                               {% if department.is_active %}checked{% endif %} data-current-status="{{ department.is_active|yesno:'true,false' }}">#}
+{#                        <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>#}
+{#                    </label>#}
+{#                {% else %}#}
+{#                    <span class="text-sm text-gray-500">Read Only</span>#}
+{#                {% endif %}#}
+{#            </div>#}
+{#            #}
+{#            </div>#}
+{##}
+{#        {% if form.non_field_errors %}#}
+{#            <div class="mt-6 p-4 bg-red-50 border border-red-200 rounded-md">#}
+{#                {% for error in form.non_field_errors %}#}
+{#                    <p class="text-sm text-red-700">{{ error }}</p>#}
+{#                {% endfor %}#}
+{#            </div>#}
+{#        {% endif %}#}
+{##}
+{#        <div class="mt-8 pt-6 border-t border-gray-100 flex justify-end space-x-3">#}
+{#            <a href="{% url 'departments:detail' dept_id=department.id %}" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50">#}
+{#                Cancel#}
+{#            </a>#}
+{#            <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 border border-transparent rounded-md shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 flex items-center" id="saveButton">#}
+{#                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">#}
+{#                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />#}
+{#                </svg>#}
+{#                Save Changes#}
+{#            </button>#}
+{#        </div>#}
+{#    </form>#}
+{#</div>#}
+{##}
+{##}
+{#{% include 'components/deactivation_modal.html' %}#}
+{#{% include 'components/is_administrative_modal.html' %}#}
+{##}
+{#{% endblock %}#}
+{##}
+{##}
+{#{% block extra_js %}#}
+{#<script>#}
+{#document.addEventListener('DOMContentLoaded', function () {#}
+{#    const form = document.getElementById('departmentUpdateForm');#}
+{#    const saveButton = document.getElementById('saveButton');#}
+{#    #}
+{#    // --- 1. Tab Logic ---#}
+{#    const tabs = document.querySelectorAll('.tab-button');#}
+{#    const contents = document.querySelectorAll('.tab-content');#}
+{##}
+{#    tabs.forEach(button => {#}
+{#        button.addEventListener('click', () => {#}
+{#            // Deactivate all#}
+{#            tabs.forEach(btn => {#}
+{#                btn.classList.remove('border-indigo-500', 'text-indigo-600');#}
+{#                btn.classList.add('border-transparent', 'text-gray-500', 'hover:border-gray-300', 'hover:text-gray-700');#}
+{#            });#}
+{#            contents.forEach(content => content.classList.add('hidden'));#}
+{##}
+{#            // Activate current tab#}
+{#            button.classList.add('border-indigo-500', 'text-indigo-600');#}
+{#            button.classList.remove('border-transparent', 'text-gray-500', 'hover:border-gray-300', 'hover:text-gray-700');#}
+{#            #}
+{#            const target = document.querySelector(button.dataset.tabTarget);#}
+{#            target.classList.remove('hidden');#}
+{#        });#}
+{#    });#}
+{##}
+{#    // --- 2. Status (is_active) Modal Logic ---#}
+{#    const isActiveToggle = document.getElementById('is_active_toggle');#}
+{#    const deactivateModal = document.getElementById('deactivationModal');#}
+{#    const confirmDeactivateBtn = document.getElementById('confirmDeactivate');#}
+{#    const cancelDeactivateBtn = document.getElementById('cancelDeactivate');#}
+{#    const originalStatus = isActiveToggle.dataset.currentStatus === 'true';#}
+{##}
+{#    isActiveToggle.addEventListener('click', (e) => {#}
+{#        // Only intervene if the user is trying to un-check (deactivate)#}
+{#        if (originalStatus === true && !e.target.checked) {#}
+{#            e.preventDefault(); // Stop the default toggle action#}
+{#            deactivateModal.classList.remove('hidden');#}
+{#        }#}
+{#    });#}
+{##}
+{#    confirmDeactivateBtn.addEventListener('click', () => {#}
+{#        // User confirmed: un-check the toggle and submit the form change#}
+{#        isActiveToggle.checked = false;#}
+{#        deactivateModal.classList.add('hidden');#}
+{#        // A simple way to submit only this change is to use a dedicated form/view, #}
+{#        // but for now, we'll allow the main form submit to process the change.#}
+{#        // If you submit the whole form, the 'is_active' value will be 'false' (unchecked).#}
+{#    });#}
+{##}
+{#    cancelDeactivateBtn.addEventListener('click', () => {#}
+{#        // User canceled: keep the toggle checked (active)#}
+{#        isActiveToggle.checked = true;#}
+{#        deactivateModal.classList.add('hidden');#}
+{#    });#}
+{##}
+{#    // --- 3. Is Administrative Modal Logic (Similar structure) ---#}
+{#    const isAdminToggle = document.getElementById('is_administrative_toggle');#}
+{#    const adminModal = document.getElementById('isAdminModal');#}
+{#    const confirmAdminBtn = document.getElementById('confirmAdmin');#}
+{#    const cancelAdminBtn = document.getElementById('cancelAdmin');#}
+{#    #}
+{#    isAdminToggle.addEventListener('click', (e) => {#}
+{#        // Intervene only if the user is activating (checking)#}
+{#        if (e.target.checked) {#}
+{#            e.preventDefault(); #}
+{#            adminModal.classList.remove('hidden');#}
+{#        }#}
+{#    });#}
+{##}
+{#    confirmAdminBtn.addEventListener('click', () => {#}
+{#        // User confirmed: check the toggle#}
+{#        isAdminToggle.checked = true;#}
+{#        adminModal.classList.add('hidden');#}
+{#    });#}
+{##}
+{#    cancelAdminBtn.addEventListener('click', () => {#}
+{#        // User canceled: keep the toggle unchecked#}
+{#        isAdminToggle.checked = false;#}
+{#        adminModal.classList.add('hidden');#}
+{#    });#}
+{##}
+{#    // Hide modals on background click#}
+{#    [deactivateModal, adminModal].forEach(modal => {#}
+{#        if (modal) {#}
+{#            modal.addEventListener('click', function(event) {#}
+{#                if (event.target === modal) {#}
+{#                    modal.classList.add('hidden');#}
+{#                    // Reset toggles if modal is closed via background click#}
+{#                    isActiveToggle.checked = originalStatus; #}
+{#                    isAdminToggle.checked = !isAdminToggle.checked; #}
+{#                }#}
+{#            });#}
+{#        }#}
+{#    });#}
+{#});#}
+{#</script>#}
+{##}
+{#{% endblock %}#}
