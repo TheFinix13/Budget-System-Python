@@ -163,6 +163,8 @@ STATIC_URL = 'static/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 TAILWIND_APP_NAME = 'frontend'
+<<<<<<< HEAD
+=======
 
 # Email Configuration
 # Check if we're in development or production mode
@@ -187,3 +189,4 @@ DEFAULT_FROM_EMAIL = get_env('DEFAULT_FROM_EMAIL', default='Budget System V3 <no
 # 2. Generate an "App Password" (not your regular password)
 # 3. Use that app password in EMAIL_HOST_PASSWORD
 # 4. Set EMAIL_HOST_USER to your Gmail address
+>>>>>>> fca462843758706584c256c52ce188cb8684abac

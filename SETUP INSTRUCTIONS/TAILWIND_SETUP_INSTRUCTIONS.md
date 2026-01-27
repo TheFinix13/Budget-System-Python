@@ -1,11 +1,27 @@
 # Quick Start - Tailwind Setup
 
+<<<<<<< HEAD
+## ⚠️ Important: Working Directory
+**All commands in this guide must be run from the project root directory:**
+```bash
+cd /Users/chocolatebabyfiyinx/PycharmProjects/BudgetV3
+```
+
+The project root is where `manage.py` and `requirements.txt` are located.
+
+=======
+>>>>>>> fca462843758706584c256c52ce188cb8684abac
 ## Step 1: Install Dependencies
 
 ```bash
 pip install -r django-tailwind
 ```
 
+<<<<<<< HEAD
+**Note:** The Tailwind setup requires `django-tailwind` to be in your `requirements.txt`. If it's not there, add it first.
+
+=======
+>>>>>>> fca462843758706584c256c52ce188cb8684abac
 ## Step 2: Initialize the Dependency by creating an App
 ```bash
 python manage.py tailwind init

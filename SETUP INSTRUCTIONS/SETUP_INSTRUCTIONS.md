@@ -1,5 +1,16 @@
 # Setup Instructions for Budget System V3
 
+<<<<<<< HEAD
+## ⚠️ Important: Working Directory
+**All commands in this guide must be run from the project root directory:**
+```bash
+cd /Users/chocolatebabyfiyinx/PycharmProjects/BudgetV3
+```
+
+The project root is where `manage.py` and `requirements.txt` are located. Do not run commands from subdirectories like `SETUP INSTRUCTIONS/`.
+
+=======
+>>>>>>> fca462843758706584c256c52ce188cb8684abac
 ## Prerequisites
 - Python 3.8 or higher
 - pip (Python package installer)
@@ -8,13 +19,27 @@
 
 ### 1. Create Virtual Environment (Recommended)
 ```bash
+<<<<<<< HEAD
+cd /Users/chocolatebabyfiyinx/PycharmProjects/BudgetV3
+=======
 cd /Users/the2finix/PycharmProjects/BudgetV3
+>>>>>>> fca462843758706584c256c52ce188cb8684abac
 python3 -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
 ```
 
+<<<<<<< HEAD
+**Note:** Make sure you're in the project root directory before creating the virtual environment.
+
+
+### 2. Install Dependencies
+**Make sure you're in the project root directory** (where `requirements.txt` is located):
+```bash
+cd /Users/chocolatebabyfiyinx/PycharmProjects/BudgetV3
+=======
 ### 2. Install Dependencies
 ```bash
+>>>>>>> fca462843758706584c256c52ce188cb8684abac
 pip install -r requirements.txt
 ```
 
@@ -84,8 +109,14 @@ The server will start at `http://127.0.0.1:8000/`
 ## Troubleshooting
 
 ### Issue: ModuleNotFoundError
+<<<<<<< HEAD
+**Solution**: Make sure you're in the project root directory, activated your virtual environment, and installed dependencies:
+```bash
+cd /Users/chocolatebabyfiyinx/PycharmProjects/BudgetV3
+=======
 **Solution**: Make sure you've activated your virtual environment and installed dependencies:
 ```bash
+>>>>>>> fca462843758706584c256c52ce188cb8684abac
 source venv/bin/activate
 pip install -r requirements.txt
 ```
