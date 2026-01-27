@@ -172,38 +172,73 @@ def department_create(request):
             department = form.save(commit=False)
             department.organization = active_organization
             department.created_by = request.user
-            
-            # Auto-generate code for sub-departments if not provided
-            if department.parent_department and not department.code:
-                parent_code = department.parent_department.code or ''
+
+            # Use code from POST (split field sends combined parent + user input)
+            submitted_code = request.POST.get('code', '').strip().upper()
+            parent_dept = department.parent_department
+            parent_code = None
+            if parent_dept:
+                parent_dept.refresh_from_db()
+                parent_code = (parent_dept.code or '').strip().upper() or None
+
+            if submitted_code:
+                if parent_code and not (submitted_code.startswith(parent_code + '_') or submitted_code == parent_code):
+                    submitted_code = f"{parent_code}_{submitted_code}"
+                department.code = submitted_code
+            elif parent_code:
+                department.code = parent_code
+            elif not department.code:
+                # Auto-generate when no code provided
                 if parent_code:
-                    # Generate code with parent prefix
                     base_name = department.name.upper().replace(' ', '_').replace('&', '').replace('/', '_')[:20]
                     department.code = f"{parent_code}_{base_name}"
                 else:
-                    # Parent has no code, generate from name
                     department.code = department.name.upper().replace(' ', '_').replace('&', '').replace('/', '_')[:45]
-            elif not department.code:
-                # Top-level department without code - generate from name
-                department.code = department.name.upper().replace(' ', '_').replace('&', '').replace('/', '_')[:45]
-            
+
             # Ensure code is unique
             if department.code:
                 base_code = department.code
                 suffix = 1
-                while Department.objects.filter(organization=active_organization, code=department.code).exclude(pk=department.pk if department.pk else None).exists():
+                while Department.objects.filter(organization=active_organization, code=department.code).exists():
                     department.code = f"{base_code}_{suffix}"[:50]
                     suffix += 1
-            
+
             department.save()
             messages.success(request, f"Department '{department.name}' created successfully.")
             return redirect('departments:list')
     else:
         form = DepartmentForm(organization=active_organization)
 
+    # Department data for parent code prefix (same org, all active departments)
+    import json
+    departments = Department.objects.filter(
+        organization=active_organization,
+        is_active=True
+    ).select_related('parent_department')
+    department_data = [{'id': str(d.id), 'name': d.name, 'code': d.code or ''} for d in departments]
+
+    user_code_input = ''
+    current_parent_id = ''
+    if request.method == 'POST':
+        current_parent_id = request.POST.get('parent_department', '') or ''
+        raw_code = request.POST.get('code', '').strip().upper()
+        if current_parent_id and raw_code:
+            parent_dept = next((d for d in departments if str(d.id) == current_parent_id), None)
+            if parent_dept and parent_dept.code:
+                pc = parent_dept.code.strip().upper()
+                if raw_code.startswith(pc + '_'):
+                    user_code_input = raw_code[len(pc) + 1:]
+                elif raw_code != pc:
+                    user_code_input = raw_code
+        elif raw_code:
+            user_code_input = raw_code
+
     return render(request, 'departments/department_create.html', {
         'form': form,
         'active_organization': active_organization,
+        'department_data': json.dumps(department_data),
+        'user_code_input': user_code_input,
+        'current_parent_id': current_parent_id,
     })
 
 
