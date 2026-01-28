@@ -464,11 +464,27 @@ def organization_create(request, org_type_id):
                 if custom_departments_raw:
                     try:
                         departments_list = json.loads(custom_departments_raw)
-                        if isinstance(departments_list, list):
-                            departments_override = [
-                                dept.strip() for dept in departments_list
-                                if isinstance(dept, str) and dept.strip()
-                            ]
+                        if isinstance(departments_list, list) and departments_list:
+                            first = departments_list[0]
+                            if isinstance(first, dict):
+                                departments_override = []
+                                for d in departments_list:
+                                    if not isinstance(d, dict):
+                                        continue
+                                    name = (d.get('name') or d.get('code') or '').strip()
+                                    if not name:
+                                        continue
+                                    departments_override.append({
+                                        'name': name,
+                                        'code': (d.get('code') or '').strip(),
+                                        'description': (d.get('description') or '').strip(),
+                                        'is_administrative': bool(d.get('is_administrative')),
+                                    })
+                            else:
+                                departments_override = [
+                                    dept.strip() for dept in departments_list
+                                    if isinstance(dept, str) and dept.strip()
+                                ]
                     except json.JSONDecodeError:
                         departments_override = None
 

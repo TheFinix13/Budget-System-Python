@@ -136,12 +136,16 @@ class OrganizationCreateForm(forms.ModelForm):
     #     })
     # )
 
-    # Country is now a dropdown using django-countries
+    # Country is now a dropdown using django-countries (flag shown via Unicode emoji in template)
+    _country_layout = '<div class="block w-full">{widget}</div>'
     country = CountryField(blank_label="Select Country").formfield(
-        widget=CountrySelectWidget(attrs={
-            'class': 'form-control',
-            'id': 'id_country'
-        })
+        widget=CountrySelectWidget(
+            layout=_country_layout,
+            attrs={
+                'class': 'block w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all bg-white',
+                'id': 'id_country'
+            }
+        )
     )
 
     # country = forms.CharField(
