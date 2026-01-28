@@ -34,6 +34,53 @@ def get_user_organizations(user):
     return get_accessible_organizations(user)
 
 
+def _get_descendant_ids(department):
+    """Return list of ids of all descendants (direct and nested)."""
+    ids = []
+    stack = list(department.sub_departments.values_list('id', flat=True))
+    while stack:
+        curr = stack.pop()
+        ids.append(curr)
+        stack.extend(
+            Department.objects.filter(parent_department_id=curr).values_list('id', flat=True)
+        )
+    return ids
+
+
+def _cascade_parent_code_to_sub_departments(department, old_code, new_code):
+    """
+    When a parent department's code changes, update all sub-department codes
+    that use the old prefix (e.g. LABORATORY_SUG -> LIB_SUG when LABORATORY -> LIB).
+    Returns the number of sub-departments updated.
+    """
+    old_code = (old_code or '').strip().upper()
+    new_code = (new_code or '').strip().upper()
+    if not old_code or not new_code or old_code == new_code:
+        return 0
+    descendant_ids = _get_descendant_ids(department)
+    if not descendant_ids:
+        return 0
+    updated = 0
+    org = department.organization
+    for d in Department.objects.filter(id__in=descendant_ids):
+        c = (d.code or '').strip().upper()
+        if c == old_code:
+            new_c = new_code
+        elif c.startswith(old_code + '_'):
+            new_c = new_code + c[len(old_code):]
+        else:
+            continue
+        base = new_c
+        suffix = 1
+        while Department.objects.filter(organization=org, code=new_c).exclude(pk=d.pk).exists():
+            new_c = f"{base}_{suffix}"[:50]
+            suffix += 1
+        d.code = new_c
+        d.save(update_fields=['code'])
+        updated += 1
+    return updated
+
+
 @login_required
 def department_list(request):
     user = request.user
@@ -319,57 +366,39 @@ def department_update(request, dept_id):
         return redirect('departments:detail', dept_id=department.id)
 
     if request.method == 'POST':
-        # 3. Process the form submission
+        # Store old code before any updates (for cascade to sub-departments)
+        old_code = (department.code or '').strip().upper()
+
         form = DepartmentForm(request.POST, instance=department, organization=department.organization, exclude_department=department)
         if form.is_valid():
             updated_department = form.save(commit=False)
             
-            # Handle code: JavaScript combines parent_code + user_input and sets it in the hidden field
-            # IMPORTANT: Read directly from POST to bypass any form processing that might modify the code
             submitted_code = request.POST.get('code', '').strip().upper()
-            
-            # Get the parent department from the form (which may have been updated)
-            # This is important because the parent might have changed in this form submission
             parent_dept = updated_department.parent_department
             parent_code = None
             if parent_dept:
-                # Get the parent code directly from the database object to ensure we have the latest value
                 parent_dept.refresh_from_db()
                 parent_code = parent_dept.code or ''
                 if parent_code:
                     parent_code = parent_code.strip().upper()
             
-            # Process the submitted code - JavaScript should have already combined parent + user input
             if submitted_code:
-                # Check if the submitted code already contains the parent prefix
-                # This prevents double-prefixing if JavaScript already combined them
                 if parent_code:
-                    # Check if code already starts with parent code prefix
                     if submitted_code.startswith(parent_code + '_'):
-                        # Already properly formatted (e.g., "PHA_INV") - use as-is
                         final_code = submitted_code
                     elif submitted_code == parent_code:
-                        # Code is just the parent code - use as-is
                         final_code = submitted_code
                     else:
-                        # Code doesn't start with parent prefix - JavaScript might not have run
-                        # or user input doesn't include parent. Add parent prefix.
                         final_code = f"{parent_code}_{submitted_code}"
                 else:
-                    # No parent - use code as-is
                     final_code = submitted_code
-                
-                # Set the final code
                 updated_department.code = final_code
             elif parent_code:
-                # No code provided but has parent - use parent code
                 updated_department.code = parent_code
             else:
-                # No code and no parent - generate from name
                 base_name = updated_department.name.upper().replace(' ', '_').replace('&', '').replace('/', '_')[:45]
                 updated_department.code = base_name
             
-            # Ensure code is unique
             if updated_department.code:
                 base_code = updated_department.code
                 suffix = 1
@@ -378,9 +407,17 @@ def department_update(request, dept_id):
                     suffix += 1
             
             updated_department.save()
-            # Success notification
-            messages.success(request, f'Department "{updated_department.name}" updated successfully!')
-            # Redirect to the detail page or list page after success
+            new_code = (updated_department.code or '').strip().upper()
+            cascade_count = _cascade_parent_code_to_sub_departments(department, old_code, new_code)
+
+            if cascade_count:
+                messages.success(
+                    request,
+                    f'Department "{updated_department.name}" updated successfully! '
+                    f'{cascade_count} sub-department(s) had their codes updated to match the new parent code.'
+                )
+            else:
+                messages.success(request, f'Department "{updated_department.name}" updated successfully!')
             return redirect('departments:detail', dept_id=department.id)
         else:
             # Form validation errors
@@ -390,7 +427,6 @@ def department_update(request, dept_id):
         form = DepartmentForm(instance=department, organization=department.organization, exclude_department=department)
 
     # Prepare department data for JavaScript (for parent code lookup)
-    from django.core import serializers
     import json
     departments = Department.objects.filter(
         organization=department.organization,
@@ -425,6 +461,8 @@ def department_update(request, dept_id):
     # Store user input for template (we'll use a custom field, not form field)
     context_user_code = user_code_input
 
+    has_sub_departments = department.sub_departments.filter(is_active=True).exists()
+
     context = {
         'form': form,
         'department': department,
@@ -432,6 +470,7 @@ def department_update(request, dept_id):
         'page_title': f'Edit {department.name}',
         'department_data': json.dumps(department_data),
         'current_parent_id': str(department.parent_department.id) if department.parent_department else '',
-        'user_code_input': context_user_code,  # User input part of code for display
+        'user_code_input': context_user_code,
+        'has_sub_departments': has_sub_departments,
     }
     return render(request, 'departments/department_update.html', context)

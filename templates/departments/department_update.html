@@ -63,6 +63,16 @@
                 <label class="block text-sm font-medium text-gray-700 mb-1">
                     Department Code
                     <span class="text-xs text-gray-500 font-normal ml-1">(Optional)</span>
+                    {% if has_sub_departments %}
+                    <span class="relative inline-flex ml-1 align-middle group">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-amber-500 cursor-help" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                        <span class="absolute left-0 bottom-full mb-1.5 w-72 p-2.5 bg-amber-50 border border-amber-200 text-amber-900 text-xs rounded-lg shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-10 pointer-events-none">
+                            This department has sub-departments. Changing its code updates all sub-department codes that use the current prefix (e.g. <span class="font-mono">LABORATORY_SUG</span> → <span class="font-mono">LIB_SUG</span> when changing <span class="font-mono">LABORATORY</span> → <span class="font-mono">LIB</span>).
+                        </span>
+                    </span>
+                    {% endif %}
                 </label>
                 <!-- Hide original Django form field -->
                 <input type="hidden" name="code" id="id_code" value="{{ form.code.value|default:'' }}">
