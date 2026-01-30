@@ -6,8 +6,8 @@ from django.urls import reverse
 from django.core.mail import send_mail
 from django.conf import settings
 from organizations.views import is_system_admin, is_super_admin
-from .models import UserInvitation, UserProfile
-from .forms import SendInvitationForm, SuperAdminSignupForm
+from .models import UserInvitation, UserProfile, AccountVerificationToken, OrganizationMembership
+from .forms import SendInvitationForm, SuperAdminSignupForm, SetPasswordForm, CompleteProfileForm, ROLE_TITLE_SUGGESTIONS
 
 
 def login_view(request):
@@ -44,6 +44,7 @@ def login_view(request):
                 messages.error(request, 'Your account has been disabled. Please contact support.')
         else:
             messages.error(request, 'Invalid email/username or password. Please try again.')
+            messages.info(request, 'If you received a verification or invitation link by email, use that link first to set your password, then sign in here.')
         
         return render(request, 'accounts/login.html', {
             'email_or_username': email_or_username
@@ -118,6 +119,77 @@ If you did not request this invitation, please ignore this email.
         'recent_invitations': recent_invitations,
     }
     return render(request, 'accounts/send_invitation.html', context)
+
+
+def verify_and_set_password(request):
+    """
+    Verify account and complete profile for organization-created users.
+    Linked from the email sent when a superuser creates an organization with a contact email.
+    User sets username, full name, password, and role in the organization.
+    """
+    if request.user.is_authenticated:
+        return redirect('home')
+
+    token_value = request.GET.get('token')
+    if not token_value:
+        messages.error(request, 'Invalid verification link. Please use the link sent to your email.')
+        return redirect('accounts:login')
+
+    try:
+        verification = AccountVerificationToken.objects.get(token=token_value)
+    except AccountVerificationToken.DoesNotExist:
+        messages.error(request, 'Invalid or expired verification link. Please contact your administrator.')
+        return redirect('accounts:login')
+
+    if not verification.is_valid:
+        if verification.used_at:
+            messages.info(request, 'This link has already been used. You can sign in with your password.')
+        else:
+            messages.error(request, 'This verification link has expired. Please contact your administrator for a new link.')
+        return redirect('accounts:login')
+
+    user = verification.user
+    # First active membership (org they're joining as contact)
+    membership = (
+        OrganizationMembership.objects.filter(user=user, is_active=True)
+        .select_related('organization')
+        .first()
+    )
+    organization = membership.organization if membership else None
+    organization_name = organization.name if organization else None
+    account_type_display = membership.get_role_display() if membership else None
+
+    if request.method == 'POST':
+        form = CompleteProfileForm(request.POST, user=user, membership=membership)
+        if form.is_valid():
+            user.username = form.cleaned_data['username'].strip()
+            user.first_name = form.cleaned_data['first_name'].strip()
+            user.last_name = form.cleaned_data['last_name'].strip()
+            user.set_password(form.cleaned_data['password1'])
+            user.is_active = True
+            user.save()
+            if hasattr(user, 'profile'):
+                user.profile.is_verified = True
+                user.profile.save(update_fields=['is_verified'])
+            if membership and form.cleaned_data.get('role_title') is not None:
+                membership.role_title = form.cleaned_data['role_title'].strip()[:100]
+                membership.save(update_fields=['role_title'])
+            verification.mark_as_used()
+            messages.success(request, 'Your account is ready. You can now sign in.')
+            return redirect('accounts:login')
+    else:
+        form = CompleteProfileForm(user=user, membership=membership)
+
+    context = {
+        'form': form,
+        'email': user.email,
+        'organization': organization,
+        'organization_name': organization_name,
+        'account_type_display': account_type_display,
+        'role_title_suggestions': ROLE_TITLE_SUGGESTIONS,
+        'verification': verification,
+    }
+    return render(request, 'accounts/verify_and_set_password.html', context)
 
 
 def signup_view(request):

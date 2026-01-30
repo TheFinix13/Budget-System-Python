@@ -97,6 +97,11 @@ class OrganizationMembership(models.Model):
                                           help_text="Cached organization email for DB lookup.")
 
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='USER')
+    role_title = models.CharField(
+        max_length=100,
+        blank=True,
+        help_text='Display title in organization (e.g. MD, CTO, CEO). Optional.',
+    )
     departments = models.ManyToManyField('departments.Department', related_name='members', blank=True)
     is_active = models.BooleanField(default=True)
     joined_at = models.DateTimeField(auto_now_add=True)
@@ -230,3 +235,55 @@ class UserInvitation(models.Model):
         else:
             base_url = 'http://127.0.0.1:8000/'
         return f"{base_url.rstrip('/')}{reverse('accounts:signup')}?token={self.token}"
+
+
+def default_verification_expires_at():
+    """Default expiration for verification links (7 days)."""
+    return timezone.now() + timedelta(days=7)
+
+
+class AccountVerificationToken(models.Model):
+    """
+    Token for organization-created accounts to verify email and set password.
+    When a superuser creates an organization with a contact email, a new user
+    is created (inactive). This token is sent to that email so they can set
+    their password and activate their account.
+    """
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name='verification_token'
+    )
+    token = models.UUIDField(unique=True, default=uuid.uuid4, editable=False, db_index=True)
+    expires_at = models.DateTimeField(default=default_verification_expires_at)
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Account Verification Token"
+        verbose_name_plural = "Account Verification Tokens"
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"Verification for {self.user.email}"
+
+    @property
+    def is_expired(self):
+        return timezone.now() > self.expires_at
+
+    @property
+    def is_valid(self):
+        return self.used_at is None and not self.is_expired
+
+    def mark_as_used(self):
+        self.used_at = timezone.now()
+        self.save(update_fields=['used_at'])
+
+    def get_verify_url(self, request=None):
+        from django.urls import reverse
+        if request:
+            base_url = request.build_absolute_uri('/')
+        else:
+            base_url = 'http://127.0.0.1:8000/'
+        return f"{base_url.rstrip('/')}{reverse('accounts:verify_and_set_password')}?token={self.token}"

@@ -98,6 +98,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'organizations.context_processors.organization_nav',
             ],
         },
     },
@@ -157,9 +158,19 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 
+# Media files (user-uploaded, e.g. organization logos)
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 TAILWIND_APP_NAME = 'frontend'
+
+# Email (used for verification and invitation links)
+# Configure in production; in development use console backend or a real SMTP
+DEFAULT_FROM_EMAIL = get_env('DEFAULT_FROM_EMAIL', 'noreply@budgetv3.com')
+# In dev: print emails to terminal so you can copy the verification link (see docs/TESTING_VERIFICATION.md)
+EMAIL_BACKEND = get_env('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')

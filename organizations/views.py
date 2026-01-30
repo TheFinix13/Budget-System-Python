@@ -7,13 +7,15 @@ from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import JsonResponse
 from django.urls import reverse
+from django.core.mail import send_mail
+from django.conf import settings
 from django_countries import countries
 from .models import Organization, OrganizationType
 from .forms import OrganizationTypeSelectionForm, OrganizationCreateForm, OrganizationUpdateForm
 from .utils import create_organization_with_defaults
 from .country_states import get_states_for_country_json
 from .constants import CURRENCY_CHOICES
-from accounts.models import UserProfile, OrganizationMembership
+from accounts.models import UserProfile, OrganizationMembership, AccountVerificationToken
 from departments.models import Department
 
 
@@ -212,10 +214,81 @@ def select_active_organization(request):
 
 
 @login_required
+def organization_home(request):
+    """
+    "Your organization" view for staff who belong to exactly one organization
+    (e.g. Upperlink staff). Shows only that org's details—no list of other orgs.
+    """
+    user = request.user
+    orgs = get_accessible_organizations(user)
+
+    # System/super admins use the full list; redirect them
+    if is_system_admin(user) or is_super_admin(user):
+        return redirect('organizations:list')
+
+    if len(orgs) == 0:
+        messages.info(request, "You are not a member of any organization yet.")
+        return redirect('home')
+
+    if len(orgs) > 1:
+        # Multiple orgs: go to list so they can choose
+        return redirect('organizations:list')
+
+    organization = orgs[0]
+
+    # Get user's role in this organization
+    try:
+        membership = OrganizationMembership.objects.get(
+            user=user,
+            organization=organization,
+            is_active=True
+        )
+        user_role = membership.role
+    except OrganizationMembership.DoesNotExist:
+        user_role = None
+
+    # Counts and summary data
+    department_count = Department.objects.filter(
+        organization=organization,
+        is_active=True
+    ).count()
+    members_count = OrganizationMembership.objects.filter(
+        organization=organization,
+        is_active=True
+    ).count()
+    fiscal_year = organization.get_current_fiscal_year()
+    recent_departments = Department.objects.filter(
+        organization=organization,
+        is_active=True
+    ).select_related('parent_department').order_by('-created_at')[:5]
+    recent_members = OrganizationMembership.objects.filter(
+        organization=organization,
+        is_active=True
+    ).select_related('user', 'user__profile').order_by('-joined_at')[:5]
+
+    context = {
+        'organization': organization,
+        'user_role': user_role,
+        'department_count': department_count,
+        'members_count': members_count,
+        'fiscal_year': fiscal_year,
+        'recent_departments': recent_departments,
+        'recent_members': recent_members,
+    }
+    return render(request, 'organizations/staff/organization_home.html', context)
+
+
+@login_required
 def organization_list(request):
     """List all organizations accessible to the user"""
     user = request.user
-    
+
+    # Staff with exactly one org go straight to "Your organization" (e.g. Upperlink view)
+    if not is_system_admin(user) and not is_super_admin(user):
+        orgs = get_accessible_organizations(user)
+        if len(orgs) == 1:
+            return redirect('organizations:my_organization')
+
     if is_system_admin(user):
         # System admins can see all organizations
         organizations = Organization.objects.all().select_related('organization_type', 'created_by').order_by('name')
@@ -313,7 +386,7 @@ def organization_list(request):
         'is_super_admin': is_super_admin(user),
     }
     
-    return render(request, 'organizations/organization_list.html', context)
+    return render(request, 'organizations/superuser/organization_list.html', context)
 
 
 @login_required
@@ -402,7 +475,7 @@ def organization_detail(request, org_id):
         'fiscal_year': fiscal_year,
     }
     
-    return render(request, 'organizations/organization_detail.html', context)
+    return render(request, 'organizations/superuser/organization_detail.html', context)
 
 
 @login_required
@@ -423,7 +496,7 @@ def organization_create_type_selection(request):
         'organization_types': organization_types,
     }
     
-    return render(request, 'organizations/organization_create_type_selection.html', context)
+    return render(request, 'organizations/superuser/organization_create_type_selection.html', context)
 
 
 @login_required
@@ -494,6 +567,7 @@ def organization_create(request, org_type_id):
                 # Create or get user from organization email
                 org_email = cleaned_data['email']
                 org_user = None
+                org_user_created = False
                 
                 # Validate organization email domain if email_domain is set
                 # Note: During creation, email_domain might be auto-detected, so we validate after org creation
@@ -501,6 +575,7 @@ def organization_create(request, org_type_id):
                 try:
                     org_user = User.objects.get(email=org_email)
                 except User.DoesNotExist:
+                    org_user_created = True
                     # Create a new user for the organization email
                     username = org_email.split('@')[0]  # Use email prefix as username
                     # Ensure username is unique
@@ -635,11 +710,43 @@ def organization_create(request, org_type_id):
                     org_user.profile.primary_organization = organization
                     org_user.profile.save()
 
-                messages.success(
-                    request,
-                    f'Organization "{organization.name}" created successfully! '
-                    f'{len(departments)} departments were created automatically.'
-                )
+                # If we created a new user for the contact email, send verification link so they can set password and sign in
+                if org_user_created:
+                    verification = AccountVerificationToken.objects.create(user=org_user)
+                    verify_url = verification.get_verify_url(request)
+                    from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@budgetv3.com')
+                    try:
+                        send_mail(
+                            subject=f'Verify your account – {organization.name}',
+                            message=f'''Your organization "{organization.name}" has been set up in Budget System V3.
+
+Use the link below to verify your email and set your password. You will then be able to sign in as the organization administrator.
+
+{verify_url}
+
+This link expires in 7 days.
+
+If you did not request this, please ignore this email.
+''',
+                            from_email=from_email,
+                            recipient_list=[org_email],
+                            fail_silently=False,
+                        )
+                        messages.success(
+                            request,
+                            f'Organization "{organization.name}" created successfully. A verification link was sent to {org_email} so they can set their password and sign in.'
+                        )
+                    except Exception as email_err:
+                        messages.warning(
+                            request,
+                            f'Organization "{organization.name}" created, but the verification email to {org_email} could not be sent: {email_err}. They can contact support for a new link.'
+                        )
+                else:
+                    messages.success(
+                        request,
+                        f'Organization "{organization.name}" created successfully! '
+                        f'{len(departments)} departments were created automatically.'
+                    )
                 return redirect('organizations:detail', org_id=organization.id)
 
             except Exception as e:
@@ -660,7 +767,7 @@ def organization_create(request, org_type_id):
         'initial_departments': initial_departments,
     }
 
-    return render(request, 'organizations/organization_create.html', context)
+    return render(request, 'organizations/superuser/organization_create.html', context)
 
 
 @login_required
@@ -697,7 +804,7 @@ def organization_update(request, org_id):
         'required_fields': organization.organization_type.required_fields or [],
     }
     
-    return render(request, 'organizations/organization_update.html', context)
+    return render(request, 'organizations/superuser/organization_update.html', context)
 
 
 @login_required
@@ -722,7 +829,7 @@ def organization_delete(request, org_id):
         'organization': organization,
     }
     
-    return render(request, 'organizations/organization_delete.html', context)
+    return render(request, 'organizations/superuser/organization_delete.html', context)
 
 
 @login_required

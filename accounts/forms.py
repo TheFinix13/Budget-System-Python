@@ -2,7 +2,7 @@ from django import forms
 from django.contrib.auth.models import User
 from django.core.validators import EmailValidator
 from django.core.exceptions import ValidationError
-from .models import UserInvitation, UserProfile
+from .models import UserInvitation, UserProfile, OrganizationMembership
 
 
 class SendInvitationForm(forms.ModelForm):
@@ -147,4 +147,134 @@ class SuperAdminSignupForm(forms.Form):
         invitation.mark_as_used()
         
         return user
+
+
+class SetPasswordForm(forms.Form):
+    """Form for setting password when verifying an organization-created account."""
+    password1 = forms.CharField(
+        label='Password',
+        widget=forms.PasswordInput(attrs={
+            'class': 'block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 placeholder-gray-400',
+            'placeholder': 'Create a password',
+            'autocomplete': 'new-password',
+        }),
+        help_text='Password must be at least 8 characters long.',
+    )
+    password2 = forms.CharField(
+        label='Confirm Password',
+        widget=forms.PasswordInput(attrs={
+            'class': 'block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 placeholder-gray-400',
+            'placeholder': 'Confirm your password',
+            'autocomplete': 'new-password',
+        }),
+    )
+
+    def clean_password2(self):
+        password1 = self.cleaned_data.get('password1')
+        password2 = self.cleaned_data.get('password2')
+        if password1 and password2 and password1 != password2:
+            raise ValidationError('Passwords do not match.')
+        if password1 and len(password1) < 8:
+            raise ValidationError('Password must be at least 8 characters long.')
+        return password2
+
+
+# Suggested role titles for type-ahead (e.g. MD, CTO)
+ROLE_TITLE_SUGGESTIONS = [
+    'MD', 'CTO', 'CEO', 'CFO', 'COO', 'HR', 'HR Manager', 'Department Administrator',
+    'Organization Administrator', 'Manager', 'Director', 'Lead', 'Staff',
+]
+
+
+class CompleteProfileForm(forms.Form):
+    """Form for org-contact verification: set username, full name, password, and role title."""
+    username = forms.CharField(
+        max_length=150,
+        widget=forms.TextInput(attrs={
+            'class': 'block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 placeholder-gray-400',
+            'placeholder': 'Choose a username',
+            'autocomplete': 'username',
+        }),
+        help_text='Letters, digits, and @/./+/-/_ only.',
+    )
+    first_name = forms.CharField(
+        max_length=150,
+        widget=forms.TextInput(attrs={
+            'class': 'block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 placeholder-gray-400',
+            'placeholder': 'First name',
+        }),
+    )
+    last_name = forms.CharField(
+        max_length=150,
+        widget=forms.TextInput(attrs={
+            'class': 'block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 placeholder-gray-400',
+            'placeholder': 'Last name',
+        }),
+    )
+    password1 = forms.CharField(
+        label='Password',
+        widget=forms.PasswordInput(attrs={
+            'class': 'block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 placeholder-gray-400',
+            'placeholder': 'Create a password',
+            'autocomplete': 'new-password',
+        }),
+        help_text='Password must be at least 8 characters long.',
+    )
+    password2 = forms.CharField(
+        label='Confirm Password',
+        widget=forms.PasswordInput(attrs={
+            'class': 'block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 placeholder-gray-400',
+            'placeholder': 'Confirm your password',
+            'autocomplete': 'new-password',
+        }),
+    )
+    role_title = forms.CharField(
+        label='Role in organization',
+        max_length=100,
+        required=False,
+        widget=forms.TextInput(attrs={
+            'class': 'block w-full pl-4 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 placeholder-gray-400',
+            'placeholder': 'e.g. MD, CTO, CEO',
+            'list': 'role-title-suggestions',
+            'autocomplete': 'off',
+        }),
+        help_text='Type your role or title (e.g. MD, CTO). Suggestions will appear as you type.',
+    )
+
+    def __init__(self, *args, user=None, membership=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+        if user:
+            self.fields['username'].initial = getattr(user, 'username', '') or (user.email.split('@')[0] if user.email else '')
+            self.fields['first_name'].initial = getattr(user, 'first_name', '')
+            self.fields['last_name'].initial = getattr(user, 'last_name', '')
+        if membership and getattr(membership, 'role_title', None):
+            self.fields['role_title'].initial = membership.role_title
+
+    def clean_username(self):
+        import re
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        username = self.cleaned_data.get('username', '').strip()
+        if not username:
+            raise ValidationError('Username is required.')
+        if len(username) > 150:
+            raise ValidationError('Username is too long.')
+        if not re.match(r'^[\w.@+-]+$', username):
+            raise ValidationError('Username may only contain letters, digits, and @/./+/-/_ .')
+        qs = User.objects.filter(username=username)
+        if not qs.exists():
+            return username
+        if self.user and qs.filter(pk=self.user.pk).exists():
+            return username
+        raise ValidationError('This username is already taken.')
+
+    def clean_password2(self):
+        password1 = self.cleaned_data.get('password1')
+        password2 = self.cleaned_data.get('password2')
+        if password1 and password2 and password1 != password2:
+            raise ValidationError('Passwords do not match.')
+        if password1 and len(password1) < 8:
+            raise ValidationError('Password must be at least 8 characters long.')
+        return password2
 

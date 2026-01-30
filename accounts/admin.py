@@ -1,5 +1,13 @@
 from django.contrib import admin
-from .models import UserProfile, OrganizationMembership
+from .models import UserProfile, OrganizationMembership, AccountVerificationToken
+
+
+@admin.register(AccountVerificationToken)
+class AccountVerificationTokenAdmin(admin.ModelAdmin):
+    list_display = ['user', 'created_at', 'expires_at', 'used_at']
+    list_filter = ['used_at']
+    search_fields = ['user__email']
+    readonly_fields = ['token', 'created_at']
 
 
 @admin.register(UserProfile)

@@ -203,6 +203,9 @@
             <button type="button" class="inline-flex items-center px-4 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-500 transition" data-open-organization-modal>
                 Select Organization
             </button>
+            <p class="text-sm text-gray-500 mt-2">
+                <a href="{% url 'organizations:list' %}" class="font-medium text-indigo-600 hover:text-indigo-500">View your organizations</a>
+            </p>
         </div>
     </div>
     {% endif %}

@@ -73,6 +73,14 @@ class Organization(models.Model):
         help_text="Unique registration/tax ID number"
     )
     
+    # Branding (optional)
+    logo = models.ImageField(
+        upload_to='organizations/logos/',
+        blank=True,
+        null=True,
+        help_text='Organization logo (shown on verify/sign-in pages)',
+    )
+
     # Contact information
     email = models.EmailField()
     phone = models.CharField(

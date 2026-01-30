@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ organization.name }} - Your Organization{% endblock %}
+
+{% block content %}
+{# Org user view: single-org only (e.g. Upperlink staff). Only this org's details, no list of other orgs. #}
+<div class="max-w-5xl mx-auto">
+    <div class="mb-8">
+        <p class="text-sm uppercase tracking-wide text-indigo-600 font-semibold">Your organization</p>
+        <h1 class="text-3xl font-bold text-gray-900 mt-1">{{ organization.name }}</h1>
+        <p class="text-gray-500 mt-1">
+            <span class="px-3 py-1 text-xs font-medium rounded-full bg-gray-200 text-gray-700">
+                {{ organization.organization_type.name }}
+            </span>
+            {% if user_role %}
+            <span class="ml-2 px-3 py-1 text-xs font-semibold rounded-full bg-indigo-100 text-indigo-700">
+                Your role: {{ user_role|title }}
+            </span>
+            {% endif %}
+        </p>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500">Departments</p>
+                    <p class="text-3xl font-semibold text-gray-900 mt-1">{{ department_count }}</p>
+                </div>
+                <div class="p-3 rounded-full bg-indigo-50 text-indigo-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16M7 3h10a2 2 0 012 2v14a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2z" />
+                    </svg>
+                </div>
+            </div>
+            <a href="{% url 'departments:list' %}" class="mt-3 text-sm font-medium text-indigo-600 hover:text-indigo-500">
+                View departments →
+            </a>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500">Members</p>
+                    <p class="text-3xl font-semibold text-gray-900 mt-1">{{ members_count }}</p>
+                </div>
+                <div class="p-3 rounded-full bg-emerald-50 text-emerald-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-3-3h-2M7 20H2v-2a3 3 0 013-3h2m6-8a4 4 0 110-8 4 4 0 010 8zm6 14v-2a4 4 0 00-4-4H9a4 4 0 00-4 4v2m12-14a4 4 0 110-8 4 4 0 010 8z" />
+                    </svg>
+                </div>
+            </div>
+            <p class="mt-3 text-sm text-gray-500">Staff in this organization</p>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500">Fiscal year</p>
+                    <p class="text-xl font-semibold text-gray-900 mt-1">{{ fiscal_year.start|date:"M d" }} – {{ fiscal_year.end|date:"M d, Y" }}</p>
+                </div>
+                <div class="p-3 rounded-full bg-amber-50 text-amber-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10m-9 4h6M5 5h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z" />
+                    </svg>
+                </div>
+            </div>
+            <p class="mt-3 text-sm text-gray-500">Currency: {{ organization.default_currency }}</p>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500">Contact</p>
+                    <p class="text-sm font-medium text-gray-900 mt-1 truncate" title="{{ organization.email }}">{{ organization.email }}</p>
+                </div>
+                <div class="p-3 rounded-full bg-blue-50 text-blue-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                </div>
+            </div>
+            {% if organization.email_domain %}
+            <p class="mt-3 text-xs text-gray-500 font-mono">Staff domain: {{ organization.email_domain }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-semibold text-gray-900">Recent departments</h2>
+                <a href="{% url 'departments:list' %}" class="text-sm font-medium text-indigo-600 hover:text-indigo-500">View all</a>
+            </div>
+            {% if recent_departments %}
+            <ul class="divide-y divide-gray-100">
+                {% for department in recent_departments %}
+                <li class="py-3 flex items-center justify-between">
+                    <div>
+                        <p class="font-medium text-gray-900">{{ department.name }}</p>
+                        {% if department.parent_department %}
+                        <p class="text-sm text-gray-500">Under {{ department.parent_department.name }}</p>
+                        {% endif %}
+                    </div>
+                    {% if department.is_administrative %}
+                    <span class="text-xs font-semibold px-2 py-1 rounded-full bg-amber-100 text-amber-700">Administrative</span>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="text-gray-500 text-sm py-4">No departments yet.</p>
+            {% endif %}
+        </div>
+
+        <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-semibold text-gray-900">Recent members</h2>
+                <span class="text-xs font-semibold px-2 py-1 rounded-full bg-emerald-100 text-emerald-700">{{ members_count }} total</span>
+            </div>
+            {% if recent_members %}
+            <ul class="divide-y divide-gray-100">
+                {% for membership in recent_members %}
+                <li class="py-3 flex items-center justify-between">
+                    <div>
+                        <p class="font-medium text-gray-900">
+                            {{ membership.user.get_full_name|default:membership.user.email }}
+                        </p>
+                        <p class="text-sm text-gray-500">{{ membership.user.email }}</p>
+                    </div>
+                    <span class="text-xs font-semibold px-2 py-1 rounded-full
+                        {% if membership.role == 'ORG_ADMIN' or membership.role == 'ORG_CREATOR' %}bg-indigo-100 text-indigo-700
+                        {% elif membership.role == 'DEPT_ADMIN' %}bg-amber-100 text-amber-700
+                        {% else %}bg-gray-100 text-gray-600{% endif %}">
+                        {{ membership.get_role_display }}
+                    </span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="text-gray-500 text-sm py-4">No members yet.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="mt-8 pt-6 border-t border-gray-200">
+        <a href="{% url 'home' %}" class="text-sm font-medium text-indigo-600 hover:text-indigo-500">
+            ← Back to dashboard
+        </a>
+    </div>
+</div>
+{% endblock %}

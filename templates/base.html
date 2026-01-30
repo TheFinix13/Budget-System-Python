@@ -44,6 +44,16 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 9.75L12 3l9 6.75M4.5 10.5V21h6v-4.5h3V21h6V10.5" />
                             </svg>
                         </a>
+                        {% if user_has_single_org %}
+                        <a href="{% url 'organizations:my_organization' %}"
+                           title="{{ organizations_nav_label }}"
+                           class="flex items-center justify-center w-11 h-11 rounded-xl transition-all duration-150 {% if request.resolver_match and request.resolver_match.app_name == 'organizations' %}bg-indigo-600 text-white shadow-lg{% else %}text-gray-300 hover:bg-gray-700 hover:text-white{% endif %}">
+                            <span class="sr-only">{{ organizations_nav_label }}</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16M7 3h10a2 2 0 012 2v14a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2z" />
+                            </svg>
+                        </a>
+                        {% else %}
                         <a href="{% url 'organizations:list' %}"
                            title="Organizations"
                            class="flex items-center justify-center w-11 h-11 rounded-xl transition-all duration-150 {% if request.resolver_match and request.resolver_match.app_name == 'organizations' %}bg-indigo-600 text-white shadow-lg{% else %}text-gray-300 hover:bg-gray-700 hover:text-white{% endif %}">
@@ -52,6 +62,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16M7 3h10a2 2 0 012 2v14a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2z" />
                             </svg>
                         </a>
+                        {% endif %}
                         <a href="{% url 'departments:list' %}"
                            title="Departments"
                            class="flex items-center justify-center w-11 h-11 rounded-xl transition-all duration-150 {% if request.resolver_match.app_name == 'departments' %}bg-indigo-600 text-white shadow-lg{% else %}text-gray-300 hover:bg-gray-700 hover:text-white{% endif %}">
