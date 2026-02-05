@@ -14,6 +14,7 @@ Used when the viewer is a **system admin** or **super admin** (create orgs, see 
 
 | Template | Purpose |
 |----------|---------|
+| `home.html` | Superuser dashboard at `/`: “Dashboard Overview”, switch/choose organization, summary cards and recent departments/members for the selected org. |
 | `organization_list.html` | List all organizations (or accessible orgs for super admin). Search, filters, pagination. |
 | `organization_detail.html` | Full org details: basic info, contact, fiscal year, departments, members, edit/delete. |
 | `organization_create_type_selection.html` | Step 1: choose organization type. |
@@ -21,7 +22,7 @@ Used when the viewer is a **system admin** or **super admin** (create orgs, see 
 | `organization_update.html` | Edit organization. |
 | `organization_delete.html` | Confirm and delete organization. |
 
-**Views that use these:** `organization_list`, `organization_detail`, `organization_create_type_selection`, `organization_create`, `organization_update`, `organization_delete`.
+**Views that use these:** `home_dashboard` (for `home.html`), `organization_list`, `organization_detail`, `organization_create_type_selection`, `organization_create`, `organization_update`, `organization_delete`.
 
 ---
 
@@ -33,20 +34,23 @@ Used when the viewer is an **org user** (staff who belong to exactly one organiz
 |----------|---------|
 | `organization_home.html` | “Your organization”: single-org view with name, contact, email domain, departments count, members count, fiscal year, recent departments/members. No create/edit/delete. |
 
-**View that uses it:** `organization_home` (URL: `/organizations/my-organization/`).
+**View that uses it:** `organization_home_by_slug` (URL: `/org/<slug>/`, e.g. `/org/gifted-hands/`).
 
-- System/super admins are **redirected** from this URL to the list.
-- Staff with **one** org see this page when they click the org nav link (labeled with the org name, e.g. “Upperlink”).
-- Staff with **multiple** orgs are redirected to the list.
+- Each organization has a **unique URL** by slug (e.g. Gifted Hands → `/org/gifted-hands/`, Access Bank → `/org/access-bank/`). Users cannot access another org’s view by changing the URL; the view checks membership.
+- System/super admins who open `/org/<slug>/` are **redirected** to the superuser dashboard (`/`).
+- Staff with **one** org land on their org’s URL after login and see this page when they click the org nav link (labeled with the org name, e.g. “Gifted Hands”).
+- Staff with **multiple** orgs are redirected to the organization list.
+- Legacy URLs `/dashboard/` and `/organizations/my-organization/` redirect single-org users to `/org/<slug>/`.
 
 ---
 
 ## Other apps
 
 - **accounts/** – Shared: login, signup, verify-and-set-password, send-invitation. Used by both super users and org users.
-- **dashboard/** – `home.html` is shared; content varies by role (org switcher for admins, single-org summary for staff).
 - **departments/** – Currently one set of templates; can later be split into `departments/superuser/` and `departments/staff/` if org users get a different department experience.
 - **base.html** – Shared layout. Nav link for “Organizations” is either “Organizations” (list) or the org name (“Upperlink”) → “Your organization”, depending on context (see `organizations.context_processors.organization_nav`).
+
+The superuser dashboard (URL `/`) is rendered by `organizations/superuser/home.html`; the old `dashboard/` folder has been removed.
 
 ---
 
@@ -54,7 +58,7 @@ Used when the viewer is an **org user** (staff who belong to exactly one organiz
 
 - **Superuser** = system admin or super admin. Templates under `organizations/superuser/` (and any future `*/superuser/`) are for them.
 - **Org user / staff** = user who is a member of one or more organizations but is not a system/super admin. Templates under `organizations/staff/` (and any future `*/staff/`) are for them.
-- **Shared** = used by both (e.g. login, base, dashboard home). Keep these in the app folder without a `superuser/` or `staff/` subfolder.
+- **Shared** = used by both (e.g. login, base). Keep these in the app folder without a `superuser/` or `staff/` subfolder.
 
 When adding new organization-related pages, put them in:
 

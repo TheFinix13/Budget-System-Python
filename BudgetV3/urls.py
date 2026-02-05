@@ -18,13 +18,15 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
-from organizations.views import home_dashboard
+from organizations.views import home_dashboard, organization_home_by_slug, redirect_to_org_home
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('accounts/', include('accounts.urls')),
     path('organizations/', include('organizations.urls')),
     path('departments/', include('departments.urls')),
+    path('org/<slug:slug>/', organization_home_by_slug, name='org_home'),
+    path('dashboard/', redirect_to_org_home, name='dashboard'),
     path('', home_dashboard, name='home'),
 ]
 

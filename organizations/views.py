@@ -124,10 +124,39 @@ def get_accessible_organizations(user):
     return [membership.organization for membership in memberships]
 
 
+def get_membership_counts(organization, include_org_creator=True):
+    """
+    Shared helper: membership counts for an organization.
+    Superuser dashboard uses include_org_creator=True; staff view uses False
+    so ORG_CREATOR is not exposed or recognized there.
+    """
+    qs = OrganizationMembership.objects.filter(
+        organization=organization,
+        is_active=True
+    )
+    counts = {
+        'total': qs.count(),
+        'org_admins': qs.filter(role='ORG_ADMIN').count(),
+        'dept_admins': qs.filter(role='DEPT_ADMIN').count(),
+        'standard_users': qs.filter(role='USER').count(),
+    }
+    if include_org_creator:
+        counts['org_creators'] = qs.filter(role='ORG_CREATOR').count()
+    return counts
+
+
 @login_required
 def home_dashboard(request):
-    """Dashboard landing page showing organization summary"""
+    """
+    Superuser / system admin dashboard at /.
+     Single-org staff are redirected to /dashboard/ (organization admin dashboard) and cannot access this page.
+    """
     user = request.user
+    # Single-org staff must use their org home at /org/<slug>/
+    if not is_system_admin(user) and not is_super_admin(user):
+        redir = _redirect_to_org_home(user)
+        if redir is not None:
+            return redir
     organizations = get_accessible_organizations(user)
     organization_count = len(organizations)
 
@@ -172,24 +201,16 @@ def home_dashboard(request):
             is_active=True
         ).select_related('user', 'user__profile')
 
-        membership_counts = {
-            'total': memberships_qs.count(),
-            'org_creators': memberships_qs.filter(role='ORG_CREATOR').count(),
-            'org_admins': memberships_qs.filter(role='ORG_ADMIN').count(),
-            'dept_admins': memberships_qs.filter(role='DEPT_ADMIN').count(),
-            'standard_users': memberships_qs.filter(role='USER').count(),
-        }
-
         context.update({
             'department_count': departments_qs.count(),
             'admin_department_count': departments_qs.filter(is_administrative=True).count(),
             'recent_departments': departments_qs.order_by('-created_at')[:5],
-            'membership_counts': membership_counts,
+            'membership_counts': get_membership_counts(active_organization, include_org_creator=True),
             'recent_memberships': memberships_qs.order_by('-joined_at')[:5],
             'fiscal_year': active_organization.get_current_fiscal_year(),
         })
 
-    return render(request, 'dashboard/home.html', context)
+    return render(request, 'organizations/superuser/organization_dashboard.html', context)
 
 
 @login_required
@@ -213,28 +234,38 @@ def select_active_organization(request):
     return redirect('home')
 
 
+def _redirect_to_org_home(user):
+    """Redirect single-org user to their organization's home URL (/org/<slug>/)."""
+    orgs = get_accessible_organizations(user)
+    if len(orgs) != 1:
+        return None
+    org = orgs[0]
+    if not org.slug:
+        org.save()  # Populates slug from name if blank
+    return redirect('org_home', slug=org.slug)
+
+
 @login_required
-def organization_home(request):
+def organization_home_by_slug(request, slug):
     """
-    "Your organization" view for staff who belong to exactly one organization
-    (e.g. Upperlink staff). Shows only that org's details—no list of other orgs.
+    Organization dashboard at /org/<slug>/. One URL per organization (e.g. /org/gifted-hands/).
+    User must be a member of this organization; otherwise 403 or redirect. Prevents URL tampering.
     """
     user = request.user
-    orgs = get_accessible_organizations(user)
-
-    # System/super admins use the full list; redirect them
-    if is_system_admin(user) or is_super_admin(user):
-        return redirect('organizations:list')
-
-    if len(orgs) == 0:
-        messages.info(request, "You are not a member of any organization yet.")
+    organization = get_object_or_404(Organization, slug=slug, is_active=True)
+    accessible = get_accessible_organizations(user)
+    if organization not in accessible:
+        if is_system_admin(user) or is_super_admin(user):
+            return redirect('home')
+        if len(accessible) == 1:
+            other = accessible[0]
+            if not other.slug:
+                other.save()
+            return redirect('org_home', slug=other.slug)
+        if len(accessible) > 1:
+            return redirect('organizations:list')
+        messages.error(request, "You do not have access to this organization.")
         return redirect('home')
-
-    if len(orgs) > 1:
-        # Multiple orgs: go to list so they can choose
-        return redirect('organizations:list')
-
-    organization = orgs[0]
 
     # Get user's role in this organization
     try:
@@ -266,11 +297,15 @@ def organization_home(request):
         is_active=True
     ).select_related('user', 'user__profile').order_by('-joined_at')[:5]
 
+    # Staff view: same structure as superuser dashboard but no ORG_CREATOR
+    membership_counts = get_membership_counts(organization, include_org_creator=False)
+
     context = {
         'organization': organization,
         'user_role': user_role,
         'department_count': department_count,
         'members_count': members_count,
+        'membership_counts': membership_counts,
         'fiscal_year': fiscal_year,
         'recent_departments': recent_departments,
         'recent_members': recent_members,
@@ -279,15 +314,34 @@ def organization_home(request):
 
 
 @login_required
+def redirect_to_org_home(request):
+    """
+    Legacy: /dashboard/ or /organizations/my-organization/ redirect to /org/<slug>/
+    for single-org users; others to home or list.
+    """
+    user = request.user
+    if is_system_admin(user) or is_super_admin(user):
+        return redirect('home')
+    redir = _redirect_to_org_home(user)
+    if redir is not None:
+        return redir
+    orgs = get_accessible_organizations(user)
+    if len(orgs) == 0:
+        messages.info(request, "You are not a member of any organization yet.")
+        return redirect('home')
+    return redirect('organizations:list')
+
+
+@login_required
 def organization_list(request):
     """List all organizations accessible to the user"""
     user = request.user
 
-    # Staff with exactly one org go straight to "Your organization" (e.g. Upperlink view)
+    # Staff with exactly one org go straight to their org home at /org/<slug>/
     if not is_system_admin(user) and not is_super_admin(user):
-        orgs = get_accessible_organizations(user)
-        if len(orgs) == 1:
-            return redirect('organizations:my_organization')
+        redir = _redirect_to_org_home(user)
+        if redir is not None:
+            return redir
 
     if is_system_admin(user):
         # System admins can see all organizations

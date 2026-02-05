@@ -4,8 +4,8 @@ from . import views
 app_name = 'organizations'
 
 urlpatterns = [
-    # Your organization (single-org staff view; redirects from list when user has one org)
-    path('my-organization/', views.organization_home, name='my_organization'),
+    # Legacy: redirect to /org/<slug>/ (canonical org home URL)
+    path('my-organization/', views.redirect_to_org_home, name='my_organization'),
     # List organizations
     path('', views.organization_list, name='list'),
     path('select/', views.select_active_organization, name='select_active'),

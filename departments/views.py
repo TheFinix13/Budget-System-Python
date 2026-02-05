@@ -180,7 +180,27 @@ def department_list(request):
             "You do not have any organizations yet. Create an organization to manage departments."
         )
 
-    return render(request, 'departments/department_list.html', context)
+    # Single-org staff: use staff template (base_org) and pass organization + user_role
+    use_staff_template = (
+        organization_count == 1
+        and not is_system_admin(user)
+        and not user_is_super_admin(user)
+        and active_organization is not None
+    )
+    if use_staff_template:
+        context['organization'] = active_organization
+        try:
+            membership = OrganizationMembership.objects.get(
+                user=user,
+                organization=active_organization,
+                is_active=True
+            )
+            context['user_role'] = membership.role
+        except OrganizationMembership.DoesNotExist:
+            context['user_role'] = None
+        return render(request, 'departments/staff/department_list.html', context)
+
+    return render(request, 'departments/superuser/department_list.html', context)
 
 
 @login_required
@@ -280,7 +300,7 @@ def department_create(request):
         elif raw_code:
             user_code_input = raw_code
 
-    return render(request, 'departments/department_create.html', {
+    return render(request, 'departments/superuser/department_create.html', {
         'form': form,
         'active_organization': active_organization,
         'department_data': json.dumps(department_data),
@@ -332,7 +352,7 @@ def department_detail(request, dept_id):
     }
 
     # 3. Render the detail template
-    return render(request, 'departments/department_detail.html', context)
+    return render(request, 'departments/superuser/department_detail.html', context)
 
 @login_required
 def department_update(request, dept_id):
@@ -473,4 +493,4 @@ def department_update(request, dept_id):
         'user_code_input': context_user_code,
         'has_sub_departments': has_sub_departments,
     }
-    return render(request, 'departments/department_update.html', context)
+    return render(request, 'departments/superuser/department_update.html', context)

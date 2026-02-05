@@ -20,22 +20,34 @@ Note: Only the SuperUser can do this as well
 
 ---
 
-## Organization home page (staff / org admin view) updates
+~~Immediate for Tomorrow~~
+## Organization home page (staff / org admin view) updates — DONE
 
 **Context:** When an org admin (e.g. Gifted HANDS) logs in, they see the organization home page (`templates/organizations/staff/organization_home.html`). It should look and behave like an **org admin view**, not like the superuser view.
 
-**Planned updates (to implement when prioritised):**
+**Implemented:**
 
-1. **Remove switch organization modal** – As an organization user you can’t switch orgs; remove the organization switcher modal and any “Choose organization” / “Switch organization” UI from this page and from the base template when the user is a single-org staff (org admin view).
+1. **Switch organization modal** – This page does not include the org switcher; single-org staff use the nav link to “Your organization” only (no switch UI on this page).
 
-2. **Remove superuser-only content** – Strip anything that is only relevant to super users (e.g. “Create organization”, org creator details, or other superuser-only controls) from the org home page so it’s purely an org admin view.
+2. **Superuser-only content** – Org home page has no “Create organization” or superuser-only controls; it’s purely an org admin view.
 
-3. **Recent departments card** – Remove the “created date” (or “Created … ago”) under each department in the recent departments card.
+3. **Departments card** – No “created date” under each department; sections renamed to “Departments” and “Team”.
 
-4. **Remove “Created” card** – Remove the fourth summary card that shows “Created” (e.g. org created date). Keep Departments, Members, and Fiscal year (and Contact if desired).
+4. **Summary cards** – Kept Departments, Members, Fiscal year, and Contact (no “Created” card).
 
-5. **Recent members** – Do not show the org creator’s email (or org contact email) in the recent members list, or filter it out so org admins don’t see it there if that’s the desired behaviour.
+5. **Team list** – Org creator’s email is hidden in the Team list (email line not shown when `membership.role == 'ORG_CREATOR'`).
 
-6. **Rename sections** – Change “Recent departments” and “Recent members” to clearer labels (e.g. “Departments”, “Team” / “Members”, or whatever fits the redesign).
+6. **Section names** – “Recent departments” → “Departments”; “Recent members” → “Team”.
 
-7. **Redesign and colour** – Redesign the organization home template and overall look; consider a different colour shading for the entire page so the org admin experience is visually distinct from the superuser dashboard.
+7. **Redesign and colour** – Teal/slate theme applied: page background `bg-slate-100/90`, cards with `border-slate-200`, teal accents (`text-teal-600`, `bg-teal-50`, etc.) so the org admin view is visually distinct from the superuser dashboard.
+
+**How to see the difference**
+
+- **Org staff view (distinct look):** Log in as a user who is **not** a system/super admin and who belongs to **exactly one** organization (e.g. an org admin created via the verification email). In the nav you’ll see your **organization’s name** (e.g. “Gifted Hands”) instead of “Organizations”. Click that (or the org icon). You’ll land on `/org/<slug>/` (e.g. `/org/gifted-hands/`) and see the **staff** page: teal/slate background, “Your organization”, “Departments” and “Members” sections, no Edit/Delete, no switch-org modal or button, no creator email in the Team list.
+- **Superuser view:** Log in as a **system or super admin**. You’ll see **“Organizations”** in the nav (not an org name). Click it to see the list, then click an org to see the **superuser** detail page: gray/blue styling, Edit/Delete, “Departments” / “Members”, creator info, etc. System/super admins are **never** shown the staff organization page; they are always redirected to the list.
+
+**If the staff page still looks like the superuser page:** You are likely logged in as a system or super admin. The staff (teal/slate) page is only shown to non–superuser users with exactly one organization. Use an org-admin or regular-org user account (e.g. one created via the verification link) to see the staff view.
+
+**Switch-org modal:** The “Switch Organization” / “Choose Organization” modal and buttons are now hidden on the dashboard and department list when you have a single organization (`user_has_single_org`); instead you see a “View [Org name]” link to your organization page.
+
+The staff template is `templates/organizations/staff/organization_home.html`; the superuser detail is `templates/organizations/superuser/organization_detail.html`.

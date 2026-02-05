@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.urls import reverse
 from django.core.mail import send_mail
 from django.conf import settings
-from organizations.views import is_system_admin, is_super_admin
+from organizations.views import is_system_admin, is_super_admin, get_accessible_organizations
 from .models import UserInvitation, UserProfile, AccountVerificationToken, OrganizationMembership
 from .forms import SendInvitationForm, SuperAdminSignupForm, SetPasswordForm, CompleteProfileForm, ROLE_TITLE_SUGGESTIONS
 
@@ -14,8 +14,16 @@ def login_view(request):
     """
     User login view supporting email or username authentication.
     """
-    # If user is already authenticated, redirect to dashboard
+    # If user is already authenticated, redirect to org home or superuser home
     if request.user.is_authenticated:
+        user = request.user
+        if not is_system_admin(user) and not is_super_admin(user):
+            orgs = get_accessible_organizations(user)
+            if len(orgs) == 1:
+                org = orgs[0]
+                if not org.slug:
+                    org.save()
+                return redirect('org_home', slug=org.slug)
         return redirect('home')
     
     if request.method == 'POST':
@@ -39,6 +47,14 @@ def login_view(request):
                 if next_url:
                     return redirect(next_url)
                 messages.success(request, f'Welcome back, {user.get_full_name() or user.username}!')
+                # Single-org staff see their org home at /org/<slug>/; others see superuser dashboard at /
+                if not is_system_admin(user) and not is_super_admin(user):
+                    orgs = get_accessible_organizations(user)
+                    if len(orgs) == 1:
+                        org = orgs[0]
+                        if not org.slug:
+                            org.save()
+                        return redirect('org_home', slug=org.slug)
                 return redirect('home')
             else:
                 messages.error(request, 'Your account has been disabled. Please contact support.')
