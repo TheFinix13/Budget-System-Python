@@ -47,7 +47,7 @@ DB_PASSWORD=your_password_here
 DB_HOST=localhost
 DB_PORT=5432
 
-SECRET_KEY=django-insecure-$*75&3(4niq)v1*gxa1eg&5)kec7s(8wzef%10&zt*1-0sl)-@
+SECRET_KEY=generate_your_own_see_env_example
 DEBUG=True
 ```
 

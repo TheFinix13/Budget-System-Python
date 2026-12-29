@@ -58,7 +58,7 @@ DB_HOST=localhost
 DB_PORT=5432
 
 # Django Configuration
-SECRET_KEY=django-insecure-$*75&3(4niq)v1*gxa1eg&5)kec7s(8wzef%10&zt*1-0sl)-@
+SECRET_KEY=$(python3 -c 'import secrets; print(secrets.token_urlsafe(50))')
 DEBUG=True
 EOF
     echo "✓ .env file created"
