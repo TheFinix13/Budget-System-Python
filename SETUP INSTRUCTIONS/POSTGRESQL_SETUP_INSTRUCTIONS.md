@@ -47,7 +47,7 @@ DB_PASSWORD=your_password_here
 DB_HOST=localhost
 DB_PORT=5432
 
-SECRET_KEY=REMOVED_SECRET
+SECRET_KEY=generate_your_own_see_env_example
 DEBUG=True
 ```
 

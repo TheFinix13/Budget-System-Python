@@ -58,7 +58,7 @@ DB_HOST=localhost
 DB_PORT=5432
 
 # Django Configuration
-SECRET_KEY=REMOVED_SECRET
+SECRET_KEY=$(python3 -c 'import secrets; print(secrets.token_urlsafe(50))')
 DEBUG=True
 EOF
     echo "✓ .env file created"
