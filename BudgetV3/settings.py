@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 from pathlib import Path
 import os
 from decouple import config
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -24,9 +25,9 @@ def get_env(name, default=None):
     variables when the .env file is not accessible (e.g. sandboxed environments).
     """
     if name in os.environ:
-        return os.environ.get(name, default)
+        return os.environ.get(name) or default
     try:
-        return config(name, default=default)
+        return config(name, default=default) or default
     except PermissionError:
         return default
 
@@ -35,7 +36,9 @@ def get_env(name, default=None):
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'REMOVED_SECRET'
+SECRET_KEY = get_env('SECRET_KEY')
+if not SECRET_KEY:
+    raise ImproperlyConfigured('Set SECRET_KEY in .env (see .env.example).')
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -114,7 +117,7 @@ DATABASES = {
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': get_env('DB_NAME', default='budgetv3_db'),
         'USER': get_env('DB_USER', default='postgres'),
-        'PASSWORD': get_env('DB_PASSWORD', default='REMOVED_SECRET'),
+        'PASSWORD': get_env('DB_PASSWORD', default=''),
         'HOST': get_env('DB_HOST', default='localhost'),
         'PORT': get_env('DB_PORT', default='5432'),
     }
